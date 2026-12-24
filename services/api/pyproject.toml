@@ -1,0 +1,40 @@
+[project]
+name = "stagerush"
+version = "0.1.0"
+description = "Ticket sales that stay fair when everyone clicks at once"
+requires-python = ">=3.12,<3.13"
+dependencies = [
+  "alembic>=1.20",
+  "fastapi>=0.168",
+  "psycopg[binary]>=3.3",
+  "pydantic-settings>=2.16",
+  "sqlalchemy>=2.1",
+  "uvicorn>=0.58",
+]
+
+[dependency-groups]
+dev = ["httpx>=0.29", "hypothesis>=6.177", "mypy>=2.5", "pytest>=9.2", "pytest-cov>=7.1", "ruff>=0.17", "testcontainers>=4.15"]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/stagerush"]
+
+[tool.ruff]
+line-length = 100
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP", "S", "SIM"]
+[tool.ruff.lint.per-file-ignores]
+"tests/*" = ["S101", "S608"]
+"src/stagerush/adapters/postgres.py" = ["S608"]  # only the FREE and MINE constants are joined in
+
+[tool.mypy]
+strict = true
+files = ["src"]
+plugins = ["pydantic.mypy"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "--cov=stagerush --cov-report=term"

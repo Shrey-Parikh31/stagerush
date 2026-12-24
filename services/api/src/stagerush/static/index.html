@@ -1,0 +1,263 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>StageRush</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><circle cx='16' cy='16' r='15' fill='%23ffdd33'/></svg>">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=Figtree:wght@400;600;700&display=swap">
+<style>
+:root{color-scheme:light;--ink:#2b0d33;--blue:#2f3fe0;--pink:#ffb3d0;--yellow:#ffdd33;--red:#c4162a;--white:#fff}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:60px}
+body{margin:0;background:var(--blue);color:var(--ink);font:17px/1.55 Figtree,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Dela Gothic One",Figtree,sans-serif;font-weight:400;line-height:1.1;margin:0;text-wrap:balance}
+h1{font-size:clamp(36px,5.2vw,60px)}h2{font-size:clamp(28px,3.6vw,44px)}h3{font-size:22px}
+p{margin:0;max-width:62ch}svg{display:block;width:100%}
+.in{max-width:1240px;margin:auto;padding-inline:clamp(16px,4vw,48px)}
+button,.go{font:700 17px/1.2 Figtree,sans-serif;min-height:48px;padding:12px 20px;border:2px solid var(--ink);border-radius:10px;background:var(--white);color:var(--ink);cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;justify-content:center}
+button:hover,.go:hover{background:#ffeef5}
+.go,.main{background:var(--yellow)}.go:hover,.main:hover{background:#ffe974}
+[aria-pressed=true]{background:var(--ink);color:var(--white)}[aria-pressed=true]:hover{background:var(--ink)}
+:focus-visible{outline:4px solid var(--yellow);outline-offset:2px;box-shadow:0 0 0 2px var(--ink)}
+details{margin-top:14px}summary{cursor:pointer;font-weight:700;padding:10px 0}
+
+header{background:var(--ink);color:var(--white);position:sticky;top:0;z-index:5}
+header .in{display:flex;align-items:center;justify-content:space-between;gap:16px;min-height:60px}
+.logo{font:400 21px "Dela Gothic One",sans-serif;color:var(--yellow);text-decoration:none}
+nav{display:flex;gap:clamp(12px,3vw,28px)}nav a{color:inherit;font-weight:600;text-decoration:none;padding:12px 0}nav a:hover{text-decoration:underline}
+
+#hero{color:var(--white);position:relative;overflow:hidden}
+#hero .in{padding-top:clamp(28px,5vw,60px);position:relative;z-index:1}
+#hero p{font-size:19px;margin:18px 0 24px;max-width:46ch}
+#hero h1{max-width:13ch}
+.comet{position:absolute;right:max(3vw,calc(50vw - 600px));top:4%;width:min(46vw,560px)}
+#scene{height:clamp(230px,32vw,390px);margin-top:-6px}
+
+#tickets{background:var(--white);padding-block:clamp(48px,7vw,88px)}
+.area{cursor:pointer}.area path{fill:var(--pink);stroke:var(--ink);stroke-width:3}.area:hover path{fill:#ffcbdf}
+.area.on path{fill:var(--yellow)}.area:focus-visible{outline:none}.area:focus-visible path{stroke:var(--blue);stroke-width:8}
+.row{display:flex;flex-wrap:wrap;gap:10px;margin-top:14px}
+.total{display:flex;justify-content:space-between;align-items:baseline;border-top:2px solid var(--ink);margin-top:18px;padding-top:12px}
+.total b{font:400 32px "Dela Gothic One",sans-serif}
+.ticket{background:var(--pink);border-radius:16px;display:grid;grid-template-columns:minmax(0,1fr) 92px;position:relative;margin:4px 0 18px}
+.ticket>div{padding:24px}.ticket>div:last-child{border-left:3px dashed var(--ink);padding:20px 18px;display:flex;gap:4px}
+.ticket i{flex:1;background:var(--ink)}.ticket p{margin-top:8px}
+
+
+.shows{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:16px;margin:28px 0 36px}
+.shows button{display:block;text-align:left;padding:20px 24px;border-radius:16px;background:var(--pink);font-weight:400}
+.shows button[aria-pressed=true]{background:var(--ink)}.shows h3{margin-bottom:6px}.shows span{display:block}
+.buy{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:clamp(24px,4vw,56px);align-items:start}
+#map{position:sticky;top:84px}
+.seats{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:4px;margin:16px 0}
+.seats button{padding:3px 1px 4px;flex-direction:column;font-size:14px;border-color:transparent;background:none;min-height:44px}
+.seats button:hover{background:#ffeef5}.seats .mine{background:var(--yellow);border-color:var(--ink)}
+#say{font-weight:600;min-height:54px;margin-bottom:12px}#say.bad{color:var(--red)}
+.group{margin-top:18px}.group .row{margin-top:8px}
+#tests{background:var(--pink);padding-block:clamp(48px,7vw,88px)}
+#tests ul{list-style:none;margin:28px 0 0;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));gap:28px}
+#tests h3{margin-bottom:8px}
+footer{background:var(--ink);color:var(--white);padding-block:32px}
+@media(max-width:860px){.buy{grid-template-columns:1fr}#map{position:static}}
+@media(max-width:700px){.comet{width:62vw;top:-3%;right:-20vw}#hero .in{padding-top:72px}.seats{grid-template-columns:repeat(6,minmax(0,1fr))}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important}}
+</style>
+</head>
+<body>
+<header><div class="in"><a class="logo" href="#hero">StageRush</a><nav aria-label="Page"><a href="#tickets">Tickets</a><a href="#tests">Try to break it</a></nav></div></header>
+<main>
+<section id="hero">
+  <svg class="comet" viewBox="0 0 560 300" aria-hidden="true">
+    <path d="M400 118 L10 10 L330 175Z" fill="#ffb3d0"/><path d="M420 200 L60 120 L350 235Z" fill="#ff7fb0"/><path d="M400 90 L190 20 L340 130Z" fill="#fff"/>
+    <circle cx="430" cy="170" r="104" fill="#ffdd33"/><circle cx="398" cy="146" r="15" fill="#f2c200"/><circle cx="462" cy="205" r="23" fill="#f2c200"/><circle cx="470" cy="128" r="9" fill="#f2c200"/>
+  </svg>
+  <div class="in">
+    <h1>The ticket shop that stays fair</h1>
+    <p>When a crowd clicks at once, every seat goes to exactly one person and nobody pays twice.</p>
+    <a class="go" href="#tickets">Get my ticket</a>
+  </div>
+  <svg id="scene" viewBox="0 0 1200 330" preserveAspectRatio="xMidYMax slice" role="img" aria-label="A band playing on stage in front of a big crowd"></svg>
+</section>
+<section id="tickets"><div class="in">
+  <h2>Pick a show, then your seat</h2>
+  <div class="shows" id="shows"></div>
+  <div class="buy">
+    <svg id="map" viewBox="0 0 520 384" role="group" aria-label="Areas"></svg>
+    <div><p id="say" aria-live="polite">Loading shows.</p><div id="desk"></div></div>
+  </div>
+</div></section>
+<section id="tests"><div class="in">
+  <h2>Go on, try to break it</h2>
+  <ul>
+    <li><h3>Fight over a seat</h3><p>Open this page in two windows and hold the same seat in both. One gets it. The other is shown the closest free ones.</p></li>
+    <li><h3>Tap Pay again and again</h3><p>However many times you tap, you pay once and get one set of tickets.</p></li>
+    <li><h3>Lose the bank's answer</h3><p>Pay with the third pretend card. The bank takes the money but its reply gets lost. Your seat stays locked until we find out.</p></li>
+  </ul>
+</div></section>
+</main>
+<footer><div class="in"><p>The seats, holds and orders are real records in a database. The shows, the bank and the money are pretend.</p></div></footer>
+<script>
+{
+const $=i=>document.getElementById(i),usd=c=>'$'+(c/100).toFixed(2),esc=s=>String(s).replace(/[&<>"']/g,c=>`&#${c.charCodeAt(0)};`);
+const skin=['#8d5535','#f0c09a','#c98058','#5f3823','#e3a57c'],hair=['#2b0d33','#6b2c14','#2b0d33','#f2c200','#c4162a','#2b0d33'],shirt=['#2f3fe0','#ff7fb0','#ffdd33','#1c8c7c','#f26a2e'];
+const face={happy:'M-6 6 q6 7 12 0',sad:'M-6 11 q6 -7 12 0'};
+const fan=(i,mood='happy')=>`<path d="M-24 46 Q-24 16 0 16 Q24 16 24 46Z" fill="${shirt[i%5]}"/><circle r="17" fill="${skin[i%5]}"/><path d="M-18 -1 A18 18 0 0 1 18 -1 Q8 -11 -2 -8 Q-12 -6 -18 -1Z" fill="${hair[i%6]}"/>${i%3==1?`<path d="M-18 -2 q-5 14 0 22 l5 -3 V-2Z M18 -2 q5 14 0 22 l-5 -3 V-2Z" fill="${hair[i%6]}"/>`:''}<circle cx="-6" cy="1" r="2.2" fill="#2b0d33"/><circle cx="6" cy="1" r="2.2" fill="#2b0d33"/>${mood=='sad'?'<path d="M-11 -7 l8 4 M11 -7 l-8 4" stroke="#2b0d33" stroke-width="2.4"/>':''}<path d="${face[mood]}" fill="none" stroke="#2b0d33" stroke-width="2.6" stroke-linecap="round"/>`;
+const back='<rect x="-33" y="-10" width="66" height="58" rx="13" fill="#7a1f4b"/>',front='<rect x="-39" y="38" width="78" height="17" rx="8" fill="#5b1238"/>';
+
+// Hero scene
+const arm=(x,y,r,c)=>`<path d="M${x-r} ${y+r*1.5} L${x-r*1.5} ${y-r*1.7} M${x+r} ${y+r*1.5} L${x+r*1.6} ${y-r*1.5}" stroke="${c}" stroke-width="${r*.6}" stroke-linecap="round"/>`;
+const rowOf=(n,y,r,cols)=>Array.from({length:n},(_,i)=>{const x=(i+.5)*1200/n+(i*37%11-5),yy=y+(i*53%17-8),c=cols[i*7%cols.length];return (i%4==1?arm(x,yy,r,c):'')+`<circle cx="${x}" cy="${yy}" r="${r}" fill="${c}"/><rect x="${x-r*1.45}" y="${yy+r*1.1}" width="${r*2.9}" height="150" rx="${r}" fill="${c}"/>`}).join('');
+const player=(x,i,extra)=>`<g transform="translate(${x} 78) scale(1.45)"><path d="M-9 44 V74 M9 44 V74" stroke="#2b0d33" stroke-width="10"/>${fan(i)}${extra}</g>`;
+const guitar='<path d="M-6 38 L46 12" stroke="#fff" stroke-width="5"/><ellipse cx="-8" cy="39" rx="17" ry="12" fill="#c4162a" transform="rotate(-26 -8 39)"/>';
+const mic='<path d="M24 74 V12" stroke="#2b0d33" stroke-width="4"/><circle cx="21" cy="10" r="6" fill="#2b0d33"/>';
+const drums='<circle cx="0" cy="52" r="24" fill="#fff" stroke="#c4162a" stroke-width="6"/><circle cx="-36" cy="46" r="13" fill="#ffdd33"/><circle cx="36" cy="46" r="13" fill="#ffdd33"/>';
+$('scene').innerHTML=`<path d="M330 0 L190 330 H470Z M600 0 L450 330 H750Z M870 0 L730 330 H1010Z" fill="#6b78f5"/><rect x="300" y="182" width="600" height="60" fill="#c4162a"/>${player(430,3,guitar)}${player(600,1,mic)}${player(760,4,drums)}${rowOf(34,232,12,['#1d2aa8','#4a57ee'])}${rowOf(25,262,17,['#ff7fb0','#ffb3d0','#e8609a'])}${rowOf(17,300,24,['#2b0d33','#43184e','#2b0d33'])}`;
+
+
+const layouts={
+  concert:{top:'Stage',areas:{floor:['Floor','M150 72 H370 V222 H150Z',260,130],left:['Left side','M18 72 H136 V222 H60 Q14 160 18 72Z',80,130],right:['Right side','M502 72 H384 V222 H460 Q506 160 502 72Z',440,130],balcony:['Balcony','M62 238 H458 Q430 372 260 372 Q90 372 62 238Z',260,284]}},
+  movie:{top:'Screen',areas:{front:['Front','M120 72 H400 L418 156 H102Z',260,98],middle:['Middle','M97 170 H423 L442 260 H78Z',260,199],back:['Back','M73 274 H447 L466 372 H54Z',260,307]}}};
+const cards=[['works','Card that works'],['declined','Card that is declined'],['lost-reply','Card whose bank goes quiet']];
+let shows=[],show=null,area=null,seats=[],picked=new Set(),hold=null,order=null,code=false,gold=false,card='works',key=null,busy=false,total=null;
+
+// A refresh must not lose a held seat or a ticket.
+const keep=()=>{try{sessionStorage.stagerush=JSON.stringify({show:show?.id,area,hold,order,code,gold,card,key})}catch{}};
+const tell=(t,bad=false)=>{$('say').textContent=t;$('say').className=bad?'bad':''};
+async function api(path,opt={}){
+  const headers={'Content-Type':'application/json',...(hold?{'X-Hold-Token':hold.token}:{}),...opt.headers};
+  const r=await fetch('/api'+path,{...opt,headers,body:opt.body&&JSON.stringify(opt.body)});
+  const body=r.status===204?null:await r.json().catch(()=>({}));
+  return {status:r.status,ok:r.ok,body};
+}
+const names=()=>layouts[show.kind].areas,label=s=>`${names()[s.area][0]}, seat ${s.number}`;
+const secs=()=>Math.max(0,Math.round((hold.until-Date.now())/1000));
+
+function drawShows(){
+  $('shows').innerHTML=shows.map(s=>`<button data-id="${esc(s.id)}" aria-pressed="${s.id===show?.id}"><h3>${esc(s.title)}</h3><span>${esc(s.venue)}</span><span>${new Date(s.starts_at).toLocaleString([],{weekday:'long',month:'long',day:'numeric',hour:'numeric',minute:'2-digit'})}</span><span>${s.seats_left?`${s.seats_left} seats left, from ${usd(s.from_cents)}`:'Sold out'}</span></button>`).join('');
+}
+function drawMap(){
+  const l=layouts[show.kind];
+  $('map').innerHTML=`<rect x="150" y="8" width="220" height="48" rx="8" fill="#2f3fe0"/><text x="260" y="40" text-anchor="middle" font-size="22" font-weight="700" fill="#fff">${l.top}</text>`+Object.entries(l.areas).map(([k,[n,d,x,y]])=>{
+    const mine=seats.filter(s=>s.area===k),left=mine.filter(s=>s.status==='free').length,price=mine[0]?usd(mine[0].price_cents).replace('.00',''):'';
+    return `<g class="area ${k===area?'on':''}" data-k="${k}" role="button" tabindex="0" aria-pressed="${k===area}" aria-label="${n}, ${price}, ${left} seats left"><path d="${d}"/><text x="${x}" y="${y}" text-anchor="middle" font-size="21" font-weight="700" fill="#2b0d33">${n}<tspan x="${x}" dy="25" font-weight="400">${price}</tspan><tspan x="${x}" dy="24" font-size="18" font-weight="400">${left?left+' left':'Sold out'}</tspan></text></g>`}).join('');
+}
+const clockMark='<g transform="translate(24 28)"><circle r="16" fill="#ffdd33" stroke="#2b0d33" stroke-width="4"/><path d="M0 -8 V0 L6 5" fill="none" stroke="#2b0d33" stroke-width="4" stroke-linecap="round"/></g>';
+const chair=s=>`<svg viewBox="-42 -24 84 82" aria-hidden="true">${back}${s.status!=='free'?fan(s.id*7%30):''}${front}${s.status==='held'?clockMark:''}</svg>${s.number}`;
+const words={free:'free',held:'someone is paying for it',taken:'taken'};
+const dress=(b,s)=>{b.innerHTML=chair(s);b.className=picked.has(s.id)?'mine':'';b.setAttribute('aria-pressed',picked.has(s.id));b.setAttribute('aria-label',`Seat ${s.number}, ${words[s.status]}`)};
+const holdText=()=>{const list=seats.filter(s=>picked.has(s.id)),sum=list.reduce((a,s)=>a+s.price_cents,0);return list.length?`Hold ${list.length} seat${list.length>1?'s':''}, ${usd(sum)}`:'Pick a seat first'};
+function drawDesk(){
+  if(order?.status==='paid')return drawTickets();
+  if(hold)return drawPay();
+  $('desk').innerHTML=`<h3>${names()[area][0]}</h3><div class="seats"></div><button class="main" id="hold">${holdText()}</button>`;
+  const box=document.querySelector('.seats');
+  for(const s of seats.filter(s=>s.area===area)){const b=document.createElement('button');b.dataset.seat=s.id;dress(b,s);box.append(b)}
+}
+const toggle=(id,on,text)=>`<button id="${id}" aria-pressed="${on}">${text}</button>`;
+function drawPay(){
+  const waiting=order?.status==='pending';
+  $('desk').innerHTML=`<h3>${hold.seats.length>1?'Your seats':'Your seat'}</h3><p style="margin-top:8px">${hold.seats.map(label).join('<br>')}</p>`+(waiting?'':
+  `<div class="group"><p>Save a little more</p><div class="row">${toggle('code',code,'Fan code, 10% off')}${toggle('gold',gold,'Gold card, $5 off')}</div></div>
+  <div class="group"><p>Choose a pretend card</p><div class="row">${cards.map(([k,t])=>`<button data-card="${k}" aria-pressed="${card===k}">${t}</button>`).join('')}</div></div>
+  <div class="total"><span id="saved">${total?.discount_cents?`You save ${usd(total.discount_cents)}`:'Total'}</span><b>${total?usd(total.total_cents):''}</b></div>
+  <div class="row"><button class="main" id="pay">Pay</button><button id="drop">Let ${hold.seats.length>1?'them':'it'} go</button><span id="clock" style="align-self:center;font-weight:600"></span></div>`);
+  tick();
+}
+function drawTickets(){
+  $('desk').innerHTML=order.tickets.map(t=>`<div class="ticket"><div><h3>${esc(show.title)}</h3><p>${esc(show.venue)}</p><p><b>${label(t.seat)}</b></p><p>Ticket ${esc(t.code)}</p></div><div aria-hidden="true">${[...t.code].slice(0,8).map(c=>`<i style="flex-grow:${1+parseInt(c,16)%4}"></i>`).join('')}</div></div>`).join('')+`<p>Paid once: <b>${usd(order.total_cents)}</b></p><div class="row"><button id="again">Buy more</button></div>`;
+}
+function tick(){const c=$('clock');if(c)c.textContent=`Held for you: ${Math.floor(secs()/60)}:${String(secs()%60).padStart(2,'0')}`}
+function letGo(){hold=null;order=null;key=null;total=null;picked.clear();keep()}
+
+async function refresh(){
+  const id=show.id,r=await api('/events/'+id);
+  if(!r.ok||id!==show.id)return;
+  const before=new Map(seats.map(s=>[s.id,s.status]));seats=r.body.seats;
+  const changed=seats.filter(s=>before.get(s.id)!==s.status);
+  if(!changed.length)return;
+  let stolen=false;
+  for(const s of changed)if(s.status!=='free'&&!hold&&picked.delete(s.id))stolen=true;
+  if(stolen)tell('Someone just got a seat you picked. Pick another one.',true);
+  const f=document.activeElement?.dataset?.k;drawMap();if(f)document.querySelector(`[data-k=${f}]`)?.focus({preventScroll:true});
+  if(!hold){for(const s of changed){const b=document.querySelector(`[data-seat="${s.id}"]`);if(b)dress(b,s)}if($('hold'))$('hold').textContent=holdText()}
+  const me=shows.find(s=>s.id===id);me.seats_left=seats.filter(s=>s.status==='free').length;
+  const g=document.activeElement?.dataset?.id;drawShows();if(g)document.querySelector(`[data-id="${g}"]`)?.focus({preventScroll:true});
+}
+async function openShow(id){
+  show=shows.find(s=>s.id===id);area=Object.keys(names())[0];seats=[];picked.clear();drawShows();
+  await refresh();drawMap();drawDesk();tell('Pick up to 6 seats.');keep();
+}
+async function takeSeats(){
+  if(!picked.size)return tell('Pick a free seat first.',true);
+  const r=await api(`/events/${show.id}/holds`,{method:'POST',body:{seat_ids:[...picked]}});
+  if(r.status===201){hold={...r.body,until:Date.now()+r.body.seconds*1000};key=null;tell(`Nobody else can take ${hold.seats.length>1?'these seats':'this seat'} while you pay.`);await price()}
+  else if(r.status===409){picked.clear();const n=r.body.nearby;tell(r.body.message+(n.length?` Closest free: ${n.map(label).join(', and ')}.`:' This show is sold out.'),true);await refresh();drawDesk()}
+  else tell(r.body.message||'That did not work. Please try again.',true);
+  keep();
+}
+async function price(){
+  const r=await api(`/holds/${hold.id}/quote?gold=${gold}${code?'&code=COMET10':''}`);
+  if(r.ok)total=r.body;else if(r.status===410){letGo();tell(r.body.message,true);await refresh()}
+  drawDesk();
+}
+async function pay(){
+  key??=crypto.randomUUID();keep();tell('Paying.');
+  const r=await api(`/holds/${hold.id}/pay`,{method:'POST',body:{card,gold,code:code?'COMET10':null},headers:{'Idempotency-Key':key}});
+  if(r.status===200||r.status===202){order=r.body;settled()}
+  else if(r.status===402){key=null;tell('The bank said no and took nothing. Your seat is still held, so try another card.',true)}
+  else if(r.status===410||r.status===404){letGo();tell(r.body.message,true);await refresh();drawDesk()}
+  else tell(r.body.message||'That did not work. Tap Pay again; you will not be charged twice.',true);
+  keep();
+}
+function settled(){
+  if(order.status==='paid')tell(order.tickets.length>1?"You're in. These seats are yours.":"You're in. This seat is yours.");
+  else if(order.status==='failed'){order=null;key=null;tell('The bank said no and took nothing. Try another card.',true)}
+  else tell('The bank went quiet. Your seat is locked while we ask again. Please do not pay a second time.');
+  drawDesk();keep();
+}
+async function once(job){if(busy)return;busy=true;try{await job()}catch{tell('We lost the connection. Try again; you will not be charged twice.',true)}finally{busy=false}}
+const focusOn=s=>document.querySelector(s)?.focus({preventScroll:true});
+
+$('shows').onclick=e=>{const b=e.target.closest('button');if(!b)return;if(hold&&!order)return tell('You are holding a seat. Pay for it or let it go first.',true);if(order?.status==='pending')return;once(async()=>{letGo();await openShow(b.dataset.id);focusOn(`[data-id="${show.id}"]`)})};
+const chooseArea=k=>{if(hold)return;area=k;drawMap();drawDesk();focusOn(`[data-k=${k}]`);keep()};
+$('map').onclick=e=>{const g=e.target.closest('.area');if(g)chooseArea(g.dataset.k)};
+$('map').onkeydown=e=>{const g=e.target.closest('.area');if(g&&(e.key==='Enter'||e.key===' ')){e.preventDefault();chooseArea(g.dataset.k)}};
+$('desk').onclick=e=>{
+  const b=e.target.closest('button');if(!b)return;
+  if(b.dataset.seat){
+    const s=seats.find(s=>s.id===+b.dataset.seat);
+    if(s.status!=='free')return tell(`Seat ${s.number} is ${s.status==='held'?'being paid for by someone else':'taken'}.`,true);
+    if(!picked.delete(s.id)){if(picked.size>5)return tell('You can hold 6 seats at a time.',true);picked.add(s.id)}
+    dress(b,s);$('hold').textContent=holdText();tell('Pick up to 6 seats.');
+  }
+  else if(b.id==='hold')once(takeSeats);
+  else if(b.id==='pay')once(pay);
+  else if(b.id==='code'||b.id==='gold')once(async()=>{if(b.id==='code')code=!code;else gold=!gold;key=null;await price();focusOn('#'+b.id);keep()});
+  else if(b.dataset.card){card=b.dataset.card;key=null;drawDesk();focusOn(`[data-card=${card}]`);keep()}
+  else if(b.id==='drop')once(async()=>{await api('/holds/'+hold.id,{method:'DELETE'});letGo();await refresh();drawDesk();tell('Your seat is free for someone else now.')});
+  else if(b.id==='again')once(async()=>{letGo();await refresh();drawDesk();tell('Pick up to 6 seats.')});
+};
+setInterval(()=>{
+  if(!hold||order)return;tick();
+  if(!secs()&&!busy)once(async()=>{letGo();await refresh();drawDesk();tell('Time ran out, so the seat is free again. Pick a seat to try again.',true)});
+},1000);
+// shortcut: polling every 2 seconds, move to server-sent events when many people watch one show.
+setInterval(async()=>{
+  if(document.hidden||busy||!show)return;
+  try{if(order?.status==='pending'){const r=await api('/orders/'+order.id);if(r.ok&&r.body.status!=='pending'){order=r.body;settled()}}await refresh()}catch{}
+},2000);
+
+once(async()=>{
+  shows=(await api('/events')).body;
+  if(!shows.length)return tell('No shows are on sale yet. Run "make reset" to add the pretend ones.',true);
+  let old={};try{old=JSON.parse(sessionStorage.stagerush||'{}')}catch{}
+  await openShow(shows.some(s=>s.id===old.show)?old.show:(shows.find(s=>s.kind==='concert')||shows[0]).id);
+  if(old.area in names())area=old.area;
+  if(old.hold&&(old.order||old.hold.until>Date.now())){({hold,order,code,gold,card,key}=old);if(order)settled();else{tell('Your seat is still held.');await price()}}
+  drawMap();drawDesk();keep();
+});
+}
+</script>
+</body>
+</html>

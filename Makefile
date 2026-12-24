@@ -1,0 +1,42 @@
+-include .env
+POSTGRES_PORT ?= 5432
+export POSTGRES_PORT
+export STAGERUSH_DATABASE_URL ?= postgresql+psycopg://stagerush:stagerush@127.0.0.1:$(POSTGRES_PORT)/stagerush
+COMPOSE = docker compose -f deploy/compose/compose.yaml
+API = cd services/api &&
+
+.PHONY: up down run reset rush verify test lint types secrets docker-ready
+
+up: docker-ready ## database on, tables made
+	$(COMPOSE) up -d --wait
+	$(API) uv run alembic upgrade head
+
+reset: ## put two pretend shows on sale, deleting all orders
+	$(API) uv run python -m stagerush.seed --reset
+
+run: ## open http://127.0.0.1:8000
+	$(API) uv run uvicorn --factory stagerush.main:serve --host 127.0.0.1 --port 8000 --workers 2
+
+rush: ## 500 pretend fans at once (needs k6 and a running site)
+	k6 run load/rush.js
+
+verify: ## ask the database whether every promise held
+	$(API) uv run python -m stagerush.verify
+
+test: docker-ready
+	$(API) uv run pytest
+
+lint:
+	uvx pre-commit@4.7.0 run --all-files
+
+types:
+	$(API) uv run mypy
+
+secrets: docker-ready ## scan all history, which the commit hook does not
+	docker run --rm -v "$(CURDIR):/repo" ghcr.io/gitleaks/gitleaks:v8.30.1 git /repo --no-banner
+
+down: ## database off, data kept
+	$(COMPOSE) down
+
+docker-ready:
+	@docker info >/dev/null 2>&1 || { echo "Docker is not running. Start Docker Desktop and try again."; exit 1; }
