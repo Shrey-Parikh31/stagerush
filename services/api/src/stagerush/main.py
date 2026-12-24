@@ -183,7 +183,7 @@ def create_app(settings: Settings) -> FastAPI:
     refuse(CodeExpired, 410, "That code no longer works. Ask for a new one.")
     refuse(TooManyCodes, 429, "Too many codes for this number. Wait a little, then try again.")
     refuse(KeyReused, 422, "That purchase was already sent with different details.")
-    refuse(UnknownCode, 422, "That fan code does not exist.")
+    refuse(UnknownCode, 422, "That promo code does not exist.")
     refuse(OperationalError, 503, "We cannot reach our database. Please try again shortly.")
     refuse(PoolTimeout, 503, "Too many fans at once. Please try again shortly.")
 

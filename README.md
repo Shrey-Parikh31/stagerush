@@ -7,7 +7,7 @@ The accounts, seats, holds and orders are real database records. The shows, the 
 
 ## Run it
 
-You need Docker Desktop (open), [uv](https://docs.astral.sh/uv/) and make.
+You need Docker Desktop (open), [uv](https://docs.astral.sh/uv/), [Node](https://nodejs.org) and make.
 
 ```bash
 make up
@@ -21,11 +21,13 @@ make reset
 make run
 ```
 
-Then open http://127.0.0.1:8000. `make reset` deletes every order and puts up eight shows, and keeps accounts. The Paper Comets sale opens after 60 seconds, or sooner with `make reset OPENS_IN=10`.
+`make run` also builds the pages. Then open http://127.0.0.1:8000. `make reset` deletes every order and puts up eight shows, and keeps accounts. The Paper Comets sale opens after 60 seconds, or sooner with `make reset OPENS_IN=10`.
 
-Sign in with any made-up Indian mobile number, such as 98765 43210. No text is sent: the code appears on the page. Try the fan code COMET10 at checkout.
+Sign in with a made-up US mobile number, such as (212) 555-0123. No text is sent: the code appears on the page. At checkout, "Demo options" has a promo code and lets you make the pretend bank say no or go silent.
 
 ## Prove it
+
+`make test` checks the rules and the server. `make e2e` has a robot customer try the pages in a real browser, using its own database.
 
 With the site running and [k6](https://k6.io) installed, `make rush` sends 500 pretend fans through the line for 180 seats.
 Wait 15 seconds for lost payments to settle, then `make verify` checks the database for broken promises.
@@ -34,7 +36,8 @@ Measured results, and the runs that failed first, are in [docs/metrics.md](docs/
 ## How it works
 
 [docs/architecture.md](docs/architecture.md) follows one ticket from click to paid.
-[ADR-001](docs/adr/001-seat-holds.md) explains the seat lock, and [ADR-002](docs/adr/002-accounts.md) the accounts.
+[ADR-001](docs/adr/001-seat-holds.md) explains the seat lock, [ADR-002](docs/adr/002-accounts.md) the accounts, and [ADR-003](docs/adr/003-react-pages.md) the pages.
+The photos are from Unsplash: [docs/photos.md](docs/photos.md).
 
 ## Compared with real ticket sites
 

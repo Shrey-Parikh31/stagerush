@@ -5,14 +5,16 @@ Seen directly: AMC (showtimes and seat map), Regal (showtimes only: a "verify yo
 BookMyShow was not opened that day. Its rows come from its help pages and news reports.
 
 Looked at again on 2026-12-24 for their design only: District (home and event page), SeatGeek, TickPick and BookMyShow Mumbai (home pages). Ticketmaster and Vivid Seats were not opened.
-What they share, and StageRush now follows: a plain frame with one brand colour, posters doing the talking, search, city and sign-in along the top, and a separate page for each step.
+What they share, and StageRush now follows: a plain frame with one brand color, big photos doing the talking, search, city and sign-in along the top, and a separate page for each step.
+
+District's motion was measured on 2026-12-24: 0.15 seconds for color, 0.2 to move, 0.3 to open. `web/src/styles/motion.css` uses the same times.
 
 | What they have | Where | StageRush |
 |---|---|---|
 | A line for big sales | BookMyShow | **Added:** a random draw, an honest place, and it survives a refresh |
 | A limit per person | BookMyShow (4 for Coldplay), District (up to 10 at once) | **Added:** 4 per account for a show with a line, 6 without |
 | Rows, seat names, wheelchair and companion seats | AMC | **Added** |
-| Local prices | All | US dollars since 2026-12-24, because it is being shown in the US first. India needs rupees again |
+| Local prices, clocks and cities | All | US dollars and US cities since 2026-12-24, because it is being shown in the US first. India needs rupees again |
 | Accounts with sign-in | AMC, Regal, District, BookMyShow | **Added:** a phone number and a code. The text message itself is pretend |
 | Search, and picking a city | District, BookMyShow | **Added** |
 | Tickets checked at the door, not screenshots | BookMyShow | Missing |

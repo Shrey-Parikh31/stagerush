@@ -6,10 +6,13 @@ const charges = (order: string) => sql(`SELECT count(*) FROM bank_charges WHERE 
 const holdOf = orderOf;
 const endHold = (hold: string) => sql(`UPDATE seats SET held_until = clock_timestamp() - interval '1 second' WHERE hold_id = '${hold}'`);
 
-test('the bank says no, then yes', async ({ page }) => {
+test('a wrong promo code, then the bank says no, then yes', async ({ page }) => {
   await signedIn(page);
   await pick(page, show, 1);
   await holdSeats(page);
+  await page.getByLabel('Promo code').fill('FREE');
+  await page.getByRole('button', { name: 'Apply' }).click();
+  await expect(page.getByText('That promo code does not exist.')).toBeVisible();
   await bankWill(page, 'Declines it');
   await pay(page).click();
   await expect(page.getByText('The bank said no and took nothing.')).toBeVisible();

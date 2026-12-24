@@ -20,4 +20,6 @@ stateDiagram-v2
 
 The database also refuses mistakes on its own: a seat can appear on one ticket only, and a hold can have one live order only.
 
+The pages are a React app in `web/`. They only show what the server says: prices, turns, limits and holds are all decided on the server. See [ADR-003](adr/003-react-pages.md).
+
 Known limits: pages ask for fresh seats every 2 seconds, and each check counts everyone ahead, which will be too slow for very large crowds. Phones may put a hidden page fully to sleep, so that fan is skipped until they look again. Sign-in codes appear on the page, so an account does not prove a real person yet. A fan let in who walks away blocks one of the 40 spots for up to 5 minutes.

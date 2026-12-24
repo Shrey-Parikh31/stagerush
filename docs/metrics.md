@@ -3,6 +3,84 @@
 Every number here came from a command that was run. The fans, the site and the database shared one laptop, so
 these are not production numbers.
 
+## After the move to React and US shows: 2026-12-24, 03:10 EST
+
+Commands, once: `make reset OPENS_IN=15`, `make rush`, wait 15 seconds, `make verify`. The server code that sells seats did not change, so this checks that nothing broke. It does not compare speed.
+
+```text
+  █ THRESHOLDS
+
+    checks
+    ✓ 'rate==1' rate=100.00%
+
+    http_req_failed
+    ✓ 'rate==0' rate=0.00%
+
+
+  █ TOTAL RESULTS
+
+    checks_total.......: 192     9.904861/s
+    checks_succeeded...: 100.00% 192 out of 192
+    checks_failed......: 0.00%   0 out of 192
+
+    ✓ both taps got the same order
+    ✓ declined
+
+    CUSTOM
+    fans_told_sold_out.............: 320    16.508101/s
+    fans_with_ticket...............: 180    9.285807/s
+    seconds_from_opening_to_turn...: med=0.9535 p(95)=2.2582   max=2.785
+    times_beaten_to_a_seat.........: 6      0.309527/s
+
+    HTTP
+    http_req_duration..............: med=7.69ms p(95)=220.17ms max=426.9ms
+      { expected_response:true }...: med=7.69ms p(95)=220.17ms max=426.9ms
+    http_req_failed................: 0.00%  0 out of 10973
+    http_reqs......................: 10973  566.073108/s
+
+    EXECUTION
+    iteration_duration.............: med=18.31s p(95)=19.06s   max=19.38s
+    iterations.....................: 500    25.793908/s
+    vus............................: 50     min=50         max=500
+    vus_max........................: 500    min=500        max=500
+
+    NETWORK
+    data_received..................: 5.3 MB 273 kB/s
+    data_sent......................: 2.1 MB 107 kB/s
+
+
+
+
+running (0m19.4s), 000/500 VUs, 500 complete and 0 interrupted iterations
+```
+
+```text
+tickets sold: 180
+paid orders: 180
+money taken by the bank, cents: 1507200
+ok   seats sold twice: 0
+ok   purchases charged twice: 0
+ok   charged but no ticket: 0
+ok   ticket but not charged the right amount: 0
+ok   sold seats without a ticket: 0
+ok   people with more tickets for a show than allowed: 0
+ok   seats sold to someone who was never in line: 0
+ok   payments still waiting: 0
+```
+
+`make e2e`, 03:12 EST: a robot customer in a real browser, on a computer and phone size.
+
+```text
+40 passed (29.2s)
+```
+
+`npx vite build` in `web/`: how much code a browser downloads.
+
+```text
+assets/index-CPoH04Tx.css               21.52 kB │ gzip:   5.82 kB
+assets/index-BEfpCN2-.js               401.93 kB │ gzip: 127.12 kB
+```
+
 ## With accounts: 500 signed-in fans, 180 seats: 2026-12-24, 00:28 EST
 
 Commands, three times: `make reset OPENS_IN=20`, `k6 run --no-color --quiet load/rush.js`, wait 16 seconds, `make verify`.
