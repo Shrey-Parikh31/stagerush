@@ -13,7 +13,7 @@ header nav a, header summary, #account > button { color: inherit; text-decoratio
 header nav a { position: relative; } header nav a:hover { color: var(--gold); } .tab { position: absolute; inset: auto 0 4px; height: 3px; border-radius: 2px; background: var(--gold); }
 #account > button { min-height: 43px; background: none; border: 1px solid #ffffff80; border-radius: 6px; padding: 8px 16px; white-space: nowrap; }
 #account > button:hover { background: #ffffff1c; }
-#account details { position: relative; } summary { cursor: pointer; list-style: none; white-space: nowrap; } summary::-webkit-details-marker { display: none; }
+#account details { position: relative; } summary { cursor: pointer; list-style: none; } header summary { white-space: nowrap; } summary::-webkit-details-marker { display: none; }
 header summary::after { content: ""; display: inline-block; width: 7px; height: 7px; margin: 0 0 3px 9px; border: solid; border-width: 0 2px 2px 0; transform: rotate(45deg); }
 .menu { position: absolute; right: 0; top: 48px; width: 230px; background: var(--white); color: var(--ink); border-radius: 8px; padding: 8px; box-shadow: 0 10px 34px #0b3b2c3d; }
 .menu p { padding: 8px 12px; color: var(--soft); border-bottom: 1px solid var(--rule); margin-bottom: 6px; }

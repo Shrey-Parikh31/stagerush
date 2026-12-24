@@ -26,3 +26,8 @@
 
 @media (max-width: 900px) { .panel { top: 60px; } .pay { grid-template-columns: 1fr; gap: 24px; } .ticket { grid-template-columns: 96px minmax(0, 1fr); } .stub { grid-column: 1/-1; border-left: 0; border-top: 2px dashed #b9c5be; } }
 @media (max-width: 560px) { .orders a { grid-template-columns: 58px 1fr; } .orders .tag { grid-column: 2; } .demo { flex-wrap: wrap; } }
+/* Steps that happen in this order. */
+.steps { list-style: none; padding: 0; margin: 28px 0 0; counter-reset: step; }
+.steps li { counter-increment: step; position: relative; padding: 0 0 24px 54px; } .steps li::before { content: counter(step); position: absolute; left: 0; top: 0; width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; background: var(--frame); color: var(--white); font-weight: 600; }
+.steps li:not(:last-child)::after { content: ""; position: absolute; left: 16px; top: 42px; bottom: 8px; width: 2px; background: var(--rule); }
+.steps h2 { margin: 0 0 4px; line-height: 34px; } .steps p + p { margin-top: 8px; }

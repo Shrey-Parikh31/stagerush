@@ -29,8 +29,8 @@ export function WaitingLine({ show: s, line }: { show: Show; line: Line | null }
   let title: string, body: ReactNode, note = 'Each turn lasts 5 minutes. One person has one place and up to 4 tickets.';
   const saved = 'Your place is saved to your account. You can look around the site, refresh, or open it on another device.';
   if (line?.state === 'soon') {
-    title = 'You are in the draw'; note = saved;
-    body = <><p className="big"><Countdown until={line.until} /></p><p>until the sale opens. Then we shuffle everyone and give each person a random place. Clicking faster does not help.</p></>;
+    title = 'You have joined the line'; note = saved;
+    body = <><p className="big"><Countdown until={line.until} /></p><p>until tickets go on sale. Then everyone who joined early gets a random place in line. Be on the site when it opens, so you do not miss your turn.</p></>;
   } else if (line?.state === 'waiting') {
     const free = `${count(line.seats_left ?? 0, 'seat')} free right now. This page lets you in on its own.`;
     title = line.ahead ? 'You are in line' : 'You are next'; note = saved;
@@ -51,7 +51,7 @@ export function WaitingLine({ show: s, line }: { show: Show; line: Line | null }
     body = <><p>Every seat is sold or being paid for. If someone does not finish paying, a seat can come back, so look again in a few minutes.</p><Go className="button main" to="/">See other shows</Go></>;
   } else {
     title = 'Join the waiting line';
-    body = <>{open ? <p>The sale is open. You will join at the back.</p> : <><p className="big"><Countdown until={s.opensAt} /></p><p>until the sale opens. Join any time before then and you are in the same fair draw as everyone else.</p></>}{button('Join the line')}</>;
+    body = <>{open ? <p>Tickets are on sale now. You will join at the back of the line.</p> : <><p className="big"><Countdown until={s.opensAt} /></p><p>until tickets go on sale. You can join the line now, but nobody can buy yet. Places are random, so joining first does not put you ahead.</p></>}{button('Join the line')}</>;
   }
   return (
     <div className="wrap"><Title>{`Waiting line for ${s.title}`}</Title><Back to={`/events/${s.id}`}>{s.title}</Back>

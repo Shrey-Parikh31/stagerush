@@ -20,7 +20,7 @@ test('join early, get a turn, buy four', async ({ page }) => {
   await page.getByRole('link', { name: 'Join the waiting line' }).click();
   await page.getByRole('button', { name: 'Sign in to join' }).click();
   await signIn(page);
-  await expect(page.getByRole('heading', { name: 'You are in the draw' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'You have joined the line' })).toBeVisible();
   await page.getByRole('link', { name: 'StageRush home' }).click();
   await expect(page.locator('#bar')).toContainText('You are in line for Paper Comets');
   sql(`UPDATE events SET on_sale_at = now() WHERE id = '${show}'`);
@@ -68,7 +68,7 @@ test('a tab in the background keeps its place', async ({ page }) => {
   await signedIn(page);
   await page.goto(seatsPage);
   await page.getByRole('button', { name: 'Join the line' }).click();
-  await expect(page.getByRole('heading', { name: 'You are in the draw' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'You have joined the line' })).toBeVisible();
   await page.evaluate(() => {
     Object.defineProperty(document, 'visibilityState', { value: 'hidden' });
     document.dispatchEvent(new Event('visibilitychange', { bubbles: true }));
