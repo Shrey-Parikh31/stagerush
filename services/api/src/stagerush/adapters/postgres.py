@@ -10,7 +10,7 @@ from stagerush.domain.orders import Hold, Order, OrderStatus, Seat, Ticket, move
 from stagerush.domain.pricing import Money, Quote
 
 FREE = "(status = 'free' OR (status = 'held' AND held_until <= clock_timestamp()))"
-MINE = "hold_id = :hold AND status = 'held' AND held_until > clock_timestamp()"
+MINE = "hold_id = :hold AND status = 'held'"
 
 
 def _seat(r: Row[Any]) -> Seat:
@@ -91,7 +91,7 @@ class PostgresStore:
                 c.execute(
                     text(
                         "UPDATE seats SET status = 'held', hold_id = :hold, "
-                        "held_until = clock_timestamp() + make_interval(secs => :secs) "
+                        "held_until = (SELECT clock_timestamp() + make_interval(secs => :secs)) "
                         "WHERE id = ANY(:ids)"
                     ),
                     {"hold": hold_id, "secs": seconds, "ids": seat_ids},
@@ -118,14 +118,15 @@ class PostgresStore:
             return self._total(c, hold_id)
 
     def _total(self, c: Connection, hold_id: UUID) -> Money:
-        prices = c.execute(
-            text(f"SELECT price_cents FROM seats WHERE {MINE} ORDER BY id FOR UPDATE"),
+        seats = c.execute(
+            text(f"SELECT price_cents, held_until FROM seats WHERE {MINE} ORDER BY id FOR UPDATE"),
             {"hold": hold_id},
-        ).scalars()
-        total = Money(sum(prices))
-        if total == Money(0):
+        ).all()
+        # Read the clock once, after every seat is locked. From here on nobody else can take them.
+        now = c.execute(text("SELECT clock_timestamp()")).scalar_one()
+        if not seats or any(s.held_until <= now for s in seats):
             raise HoldExpired
-        return total
+        return Money(sum(s.price_cents for s in seats))
 
     def release(self, hold_id: UUID, token_hash: str) -> None:
         with self._engine.begin() as c:

@@ -121,7 +121,8 @@ const layouts={
 const cards=[['works','Card that works'],['declined','Card that is declined'],['lost-reply','Card whose bank goes quiet']];
 let shows=[],show=null,area=null,seats=[],picked=new Set(),hold=null,order=null,code=false,gold=false,card='works',key=null,busy=false,total=null;
 
-// A refresh must not lose a held seat or a ticket.
+// A refresh must not lose a held seat or a ticket. While `key` is set, a payment has no answer yet:
+// ask again with the same key before anything else, because the ticket may already be paid for.
 const keep=()=>{try{sessionStorage.stagerush=JSON.stringify({show:show?.id,area,hold,order,code,gold,card,key})}catch{}};
 const tell=(t,bad=false)=>{$('say').textContent=t;$('say').className=bad?'bad':''};
 async function api(path,opt={}){
@@ -233,14 +234,14 @@ $('desk').onclick=e=>{
   }
   else if(b.id==='hold')once(takeSeats);
   else if(b.id==='pay')once(pay);
-  else if(b.id==='code'||b.id==='gold')once(async()=>{if(b.id==='code')code=!code;else gold=!gold;key=null;await price();focusOn('#'+b.id);keep()});
-  else if(b.dataset.card){card=b.dataset.card;key=null;drawDesk();focusOn(`[data-card=${card}]`);keep()}
-  else if(b.id==='drop')once(async()=>{await api('/holds/'+hold.id,{method:'DELETE'});letGo();await refresh();drawDesk();tell('Your seat is free for someone else now.')});
+  else if(b.id==='code'||b.id==='gold')once(async()=>{if(key)return pay();if(b.id==='code')code=!code;else gold=!gold;await price();focusOn('#'+b.id);keep()});
+  else if(b.dataset.card)once(async()=>{if(key)return pay();card=b.dataset.card;drawDesk();focusOn(`[data-card=${card}]`);keep()})
+  else if(b.id==='drop')once(async()=>{await api('/holds/'+hold.id,{method:'DELETE'});if(key)return pay();letGo();await refresh();drawDesk();tell('Your seat is free for someone else now.')});
   else if(b.id==='again')once(async()=>{letGo();await refresh();drawDesk();tell('Pick up to 6 seats.')});
 };
 setInterval(()=>{
   if(!hold||order)return;tick();
-  if(!secs()&&!busy)once(async()=>{letGo();await refresh();drawDesk();tell('Time ran out, so the seat is free again. Pick a seat to try again.',true)});
+  if(!secs()&&!busy)once(async()=>{if(key)return pay();letGo();await refresh();drawDesk();tell('Time ran out, so the seat is free again. Pick a seat to try again.',true)});
 },1000);
 // shortcut: polling every 2 seconds, move to server-sent events when many people watch one show.
 setInterval(async()=>{
@@ -254,8 +255,13 @@ once(async()=>{
   let old={};try{old=JSON.parse(sessionStorage.stagerush||'{}')}catch{}
   await openShow(shows.some(s=>s.id===old.show)?old.show:(shows.find(s=>s.kind==='concert')||shows[0]).id);
   if(old.area in names())area=old.area;
-  if(old.hold&&(old.order||old.hold.until>Date.now())){({hold,order,code,gold,card,key}=old);if(order)settled();else{tell('Your seat is still held.');await price()}}
-  drawMap();drawDesk();keep();
+  if(old.hold&&(old.order||old.key||old.hold.until>Date.now()))({hold,order,code,gold,card,key}=old);
+  drawMap();drawDesk();
+  if(order)settled();
+  else if(key)await pay();
+  else if(hold)tell('Your seat is still held.');
+  if(hold&&!key)await price();
+  keep();
 });
 }
 </script>

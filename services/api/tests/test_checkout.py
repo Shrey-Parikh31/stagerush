@@ -1,10 +1,14 @@
 """The promises: one seat, one owner; one purchase, one charge. Run on a real Postgres."""
 
+import time
 import uuid
 from concurrent.futures import ThreadPoolExecutor
 from threading import Barrier
 
 from sqlalchemy import text
+
+from stagerush.adapters.postgres import PostgresStore
+from stagerush.domain.pricing import quote
 
 
 def hold(client, seats=(1,)):
@@ -169,3 +173,20 @@ def test_quote_matches_what_is_charged(client):
     ).json()
     assert q["total_cents"] == 24000 - 2400 - 500
     assert pay(client, h, code="COMET10", gold=True).json()["total_cents"] == q["total_cents"]
+
+
+def test_hold_running_out_while_payment_starts_still_gets_every_ticket(db):
+    store = PostgresStore(db)
+    h = store.claim("show", [1, 2], "token", seconds=1)
+
+    def slow_price(subtotal):
+        time.sleep(1.2)  # the deadline passes between checking the seats and locking them in
+        return quote(subtotal, None, gold=False)
+
+    order = store.begin_payment(h.id, "token", "key-12345", "print", "works", slow_price)
+    assert len(store.finish_payment(order.id, approved=True).tickets) == 2
+
+
+def test_seats_held_together_share_one_deadline(client, db):
+    hold(client, seats=(1, 2, 3, 4, 5, 6))
+    assert scalar(db, "SELECT count(DISTINCT held_until) FROM seats WHERE status = 'held'") == 1
