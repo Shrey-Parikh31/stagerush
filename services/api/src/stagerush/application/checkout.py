@@ -4,6 +4,7 @@ from hashlib import sha256
 from uuid import UUID
 
 from stagerush.application.ports import Bank, BankSilent, Store
+from stagerush.domain.line import LineStatus
 from stagerush.domain.orders import Hold, Order, OrderStatus
 from stagerush.domain.pricing import Money, Quote, quote
 
@@ -20,9 +21,20 @@ class Checkout:
         self._store = store
         self._bank = bank
 
-    def hold(self, event_id: str, seat_ids: list[int]) -> tuple[Hold, str]:
+    def join_line(self, event_id: str) -> str:
         token = secrets.token_urlsafe(32)
-        return self._store.claim(event_id, seat_ids, _hash(token), HOLD_SECONDS), token
+        self._store.join_line(event_id, _hash(token), secrets.SystemRandom().random())
+        return token
+
+    def check_line(self, line_token: str) -> LineStatus:
+        return self._store.check_line(_hash(line_token))
+
+    def hold(
+        self, event_id: str, seat_ids: list[int], line_token: str | None = None
+    ) -> tuple[Hold, str]:
+        token = secrets.token_urlsafe(32)
+        place = _hash(line_token) if line_token else None
+        return self._store.claim(event_id, seat_ids, _hash(token), HOLD_SECONDS, place), token
 
     def quote(self, hold_id: UUID, token: str, code: str | None, gold: bool) -> Quote:
         return quote(self._store.held_total(hold_id, _hash(token)), code, gold)

@@ -25,7 +25,9 @@ def move(current: OrderStatus, new: OrderStatus) -> OrderStatus:
 class Seat:
     id: int
     area: str
+    row: str
     number: int
+    access: str
     price: Money
 
 

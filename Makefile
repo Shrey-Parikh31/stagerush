@@ -11,8 +11,9 @@ up: docker-ready ## database on, tables made
 	$(COMPOSE) up -d --wait
 	$(API) uv run alembic upgrade head
 
-reset: ## put two pretend shows on sale, deleting all orders
-	$(API) uv run python -m stagerush.seed --reset
+OPENS_IN ?= 60
+reset: ## two pretend shows, deleting all orders: make reset OPENS_IN=10
+	$(API) uv run python -m stagerush.seed --reset --opens-in $(OPENS_IN)
 
 run: ## open http://127.0.0.1:8000
 	$(API) uv run uvicorn --factory stagerush.main:serve --host 127.0.0.1 --port 8000 --workers 2

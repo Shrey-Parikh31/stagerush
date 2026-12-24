@@ -2,6 +2,7 @@ from collections.abc import Callable
 from typing import Protocol
 from uuid import UUID
 
+from stagerush.domain.line import LineStatus
 from stagerush.domain.orders import Hold, Order, Seat
 from stagerush.domain.pricing import Money, Quote
 
@@ -19,6 +20,14 @@ class HoldExpired(Exception):
     pass
 
 
+class NotYourTurn(Exception):
+    pass
+
+
+class TicketLimit(Exception):
+    pass
+
+
 class KeyReused(Exception):
     pass
 
@@ -33,7 +42,16 @@ class Bank(Protocol):
 
 
 class Store(Protocol):
-    def claim(self, event_id: str, seat_ids: list[int], token_hash: str, seconds: int) -> Hold: ...
+    def join_line(self, event_id: str, token_hash: str, lot: float) -> None: ...
+    def check_line(self, token_hash: str) -> LineStatus: ...
+    def claim(
+        self,
+        event_id: str,
+        seat_ids: list[int],
+        token_hash: str,
+        seconds: int,
+        line_place: str | None = None,
+    ) -> Hold: ...
     def held_total(self, hold_id: UUID, token_hash: str) -> Money: ...
     def release(self, hold_id: UUID, token_hash: str) -> None: ...
     def begin_payment(

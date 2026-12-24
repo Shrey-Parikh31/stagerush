@@ -5,7 +5,15 @@ from uuid import UUID, uuid4
 
 from sqlalchemy import Connection, Engine, Row, text
 
-from stagerush.application.ports import HoldExpired, KeyReused, NotFound, SeatsTaken
+from stagerush.application.ports import (
+    HoldExpired,
+    KeyReused,
+    NotFound,
+    NotYourTurn,
+    SeatsTaken,
+    TicketLimit,
+)
+from stagerush.domain.line import AWAY_SECONDS, TICKETS_PER_FAN, TURN_SECONDS, LineStatus
 from stagerush.domain.orders import Hold, Order, OrderStatus, Seat, Ticket, move
 from stagerush.domain.pricing import Money, Quote
 
@@ -14,13 +22,13 @@ MINE = "hold_id = :hold AND status = 'held'"
 
 
 def _seat(r: Row[Any]) -> Seat:
-    return Seat(r.id, r.area, r.number, Money(r.price_cents))
+    return Seat(r.id, r.area, r.row_name, r.number, r.access, Money(r.price_cents))
 
 
 def _order(c: Connection, r: Row[Any]) -> Order:
     tickets = c.execute(
         text(
-            "SELECT t.code, s.id, s.area, s.number, s.price_cents FROM tickets t "
+            "SELECT t.code, s.* FROM tickets t "
             "JOIN seats s ON s.id = t.seat_id WHERE t.order_id = :id ORDER BY s.id"
         ),
         {"id": r.id},
@@ -52,6 +60,8 @@ class PostgresStore:
             rows = c.execute(
                 text(
                     "SELECT e.id, e.kind, e.title, e.venue, e.starts_at, "
+                    "e.room IS NOT NULL AS has_line, "
+                    "ceil(extract(epoch FROM e.on_sale_at - clock_timestamp()))::int AS opens_in, "
                     f"count(*) FILTER (WHERE {FREE}) AS seats_left, "
                     "min(s.price_cents) AS from_cents "
                     "FROM events e JOIN seats s ON s.event_id = e.id GROUP BY e.id "
@@ -64,7 +74,7 @@ class PostgresStore:
         with self._engine.connect() as c:
             rows = c.execute(
                 text(
-                    "SELECT id, area, number, price_cents, "
+                    "SELECT id, area, row_name AS row, number, access, price_cents, "
                     f"CASE WHEN {FREE} THEN 'free' WHEN status = 'sold' THEN 'taken' "
                     "ELSE 'held' END AS status FROM seats WHERE event_id = :event ORDER BY id"
                 ),
@@ -72,12 +82,132 @@ class PostgresStore:
             )
             return [dict(r._mapping) for r in rows]
 
-    def claim(self, event_id: str, seat_ids: list[int], token_hash: str, seconds: int) -> Hold:
+    def join_line(self, event_id: str, token_hash: str, lot: float) -> None:
+        """Before the sale opens a place is drawn at random (0 to 1). After, it is the arrival time.
+
+        Arrival times are far bigger than 1, so everyone in the draw goes before latecomers.
+        """
         with self._engine.begin() as c:
+            joined = c.execute(
+                text(
+                    "INSERT INTO line_places (token_hash, event_id, place) SELECT :token, id, "
+                    "CASE WHEN clock_timestamp() < on_sale_at THEN :lot "
+                    "ELSE extract(epoch FROM clock_timestamp()) END "
+                    "FROM events WHERE id = :event AND room IS NOT NULL"
+                ),
+                {"token": token_hash, "event": event_id, "lot": lot},
+            ).rowcount
+        if not joined:
+            raise NotFound
+
+    def check_line(self, token_hash: str) -> LineStatus:
+        # Saved on its own first, so two fans checking in can never wait on each other's row.
+        with self._engine.begin() as c:
+            event_id = c.execute(
+                text(
+                    "UPDATE line_places SET seen_at = clock_timestamp() "
+                    "WHERE token_hash = :token RETURNING event_id"
+                ),
+                {"token": token_hash},
+            ).scalar()
+        if event_id is None:
+            raise NotFound
+        with self._engine.begin() as c:
+            self._let_fans_in(c, event_id)
+        # shortcut: counts the fans ahead on every check, keep a running count past ~10,000 fans.
+        with self._engine.connect() as c:
+            r = c.execute(
+                text(
+                    "SELECT"
+                    " ceil(extract(epoch FROM e.on_sale_at - clock_timestamp()))::int AS opens,"
+                    " ceil(extract(epoch FROM p.turn_until - clock_timestamp()))::int AS turn,"
+                    " (SELECT count(*) FROM line_places a WHERE a.event_id = p.event_id"
+                    "  AND a.turn_until IS NULL AND a.place < p.place) AS ahead,"
+                    f" (SELECT count(*) FROM seats WHERE event_id = p.event_id AND {FREE}) AS free,"
+                    " EXISTS (SELECT 1 FROM seats WHERE event_id = p.event_id"
+                    "  AND status <> 'sold') AS any_left"
+                    " FROM line_places p JOIN events e ON e.id = p.event_id"
+                    " WHERE p.token_hash = :token"
+                ),
+                {"token": token_hash},
+            ).one()
+        if r.turn is not None:
+            return LineStatus("in", seconds=r.turn) if r.turn > 0 else LineStatus("over")
+        if not r.any_left:
+            return LineStatus("sold_out")
+        if r.opens > 0:
+            return LineStatus("soon", seconds=r.opens)
+        return LineStatus("waiting", ahead=r.ahead, seats_left=r.free)
+
+    def _let_fans_in(self, c: Connection, event_id: str) -> None:
+        # One request at a time does this. The others skip it, so nobody queues for the lock.
+        event = c.execute(
+            text(
+                "SELECT room FROM events WHERE id = :event AND on_sale_at <= clock_timestamp() "
+                "FOR NO KEY UPDATE SKIP LOCKED"
+            ),
+            {"event": event_id},
+        ).first()
+        if event is None:
+            return
+        c.execute(
+            text(
+                "UPDATE line_places"
+                " SET turn_until = clock_timestamp() + make_interval(secs => :turn)"
+                " WHERE token_hash IN (SELECT token_hash FROM line_places"
+                "  WHERE event_id = :event AND turn_until IS NULL"
+                "  AND seen_at > clock_timestamp() - make_interval(secs => :away)"
+                "  ORDER BY place, token_hash LIMIT greatest(0,"
+                f"   least(:room, (SELECT count(*) FROM seats WHERE event_id = :event AND {FREE}))"
+                "   - (SELECT count(*) FROM line_places"
+                "      WHERE event_id = :event AND turn_until > clock_timestamp())))"
+            ),
+            {"event": event_id, "room": event.room, "turn": TURN_SECONDS, "away": AWAY_SECONDS},
+        )
+
+    def _check_turn(
+        self, c: Connection, event_id: str, line_place: str | None, wanted: int
+    ) -> None:
+        has_line = c.execute(
+            text("SELECT 1 FROM events WHERE id = :event AND room IS NOT NULL"), {"event": event_id}
+        ).first()
+        if has_line is None:
+            return
+        # Locking the fan's place makes their tabs take turns, so the limit cannot be raced.
+        turn = c.execute(
+            text(
+                "SELECT turn_until > clock_timestamp() AS mine FROM line_places "
+                "WHERE token_hash = :place AND event_id = :event FOR UPDATE"
+            ),
+            {"place": line_place, "event": event_id},
+        ).first()
+        if turn is None or not turn.mine:
+            raise NotYourTurn
+        have = c.execute(
+            text(
+                "SELECT count(*) FROM seats s JOIN holds h ON h.id = s.hold_id "
+                "WHERE h.line_place = :place AND (s.status IN ('paying', 'sold') "
+                "OR (s.status = 'held' AND s.held_until > clock_timestamp()))"
+            ),
+            {"place": line_place},
+        ).scalar_one()
+        if have + wanted > TICKETS_PER_FAN:
+            raise TicketLimit
+
+    def claim(
+        self,
+        event_id: str,
+        seat_ids: list[int],
+        token_hash: str,
+        seconds: int,
+        line_place: str | None = None,
+    ) -> Hold:
+        with self._engine.begin() as c:
+            self._check_turn(c, event_id, line_place, len(seat_ids))
             # Locking in id order means two overlapping groups can never block each other forever.
             rows = c.execute(
                 text(
-                    f"SELECT id, area, number, price_cents, {FREE} AS free FROM seats "
+                    f"SELECT *, {FREE} AS free FROM seats "
                     "WHERE event_id = :event AND id = ANY(:ids) ORDER BY id FOR UPDATE"
                 ),
                 {"event": event_id, "ids": seat_ids},
@@ -85,8 +215,11 @@ class PostgresStore:
             if len(rows) == len(seat_ids) and all(r.free for r in rows):
                 hold_id = uuid4()
                 c.execute(
-                    text("INSERT INTO holds (id, token_hash) VALUES (:id, :token)"),
-                    {"id": hold_id, "token": token_hash},
+                    text(
+                        "INSERT INTO holds (id, token_hash, line_place) "
+                        "VALUES (:id, :token, :place)"
+                    ),
+                    {"id": hold_id, "token": token_hash, "place": line_place},
                 )
                 c.execute(
                     text(
@@ -104,11 +237,16 @@ class PostgresStore:
         with self._engine.connect() as c:
             rows = c.execute(
                 text(
-                    f"SELECT id, area, number, price_cents FROM seats WHERE {FREE} "
-                    "AND event_id = :event "
-                    "ORDER BY area <> :area, abs(number - :number), id LIMIT 2"
+                    f"SELECT * FROM seats WHERE {FREE} AND event_id = :event AND access = :access "
+                    "ORDER BY area <> :area, row_name <> :row, abs(number - :number), id LIMIT 2"
                 ),
-                {"event": event_id, "area": seat.area, "number": seat.number},
+                {
+                    "event": event_id,
+                    "area": seat.area,
+                    "row": seat.row_name,
+                    "number": seat.number,
+                    "access": seat.access,
+                },
             )
             return [_seat(r) for r in rows]
 
@@ -193,6 +331,14 @@ class PostgresStore:
             status = move(
                 OrderStatus(row.status), OrderStatus.PAID if approved else OrderStatus.FAILED
             )
+            if approved:  # their turn is done, so the next fan can come in
+                c.execute(
+                    text(
+                        "UPDATE line_places SET turn_until = clock_timestamp() "
+                        "WHERE token_hash = (SELECT line_place FROM holds WHERE id = :hold)"
+                    ),
+                    {"hold": row.hold_id},
+                )
             # After a decline the hold keeps its original deadline, so another card can be tried.
             seats = c.execute(
                 text(

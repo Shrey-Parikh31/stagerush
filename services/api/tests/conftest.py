@@ -41,8 +41,8 @@ def db(engine: Engine) -> Engine:
         )
         c.execute(
             text(
-                "INSERT INTO seats (event_id, area, number, price_cents) "
-                "SELECT 'show', 'floor', n, 12000 FROM generate_series(1, 10) n"
+                "INSERT INTO seats (event_id, area, row_name, number, price_cents) "
+                "SELECT 'show', 'floor', 'A', n, 12000 FROM generate_series(1, 10) n"
             )
         )
     return engine

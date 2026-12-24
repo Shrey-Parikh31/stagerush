@@ -50,9 +50,9 @@ nav{display:flex;gap:clamp(12px,3vw,28px)}nav a{color:inherit;font-weight:600;te
 .shows button[aria-pressed=true]{background:var(--ink)}.shows h3{margin-bottom:6px}.shows span{display:block}
 .buy{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:clamp(24px,4vw,56px);align-items:start}
 #map{position:sticky;top:84px}
-.seats{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:4px;margin:16px 0}
+.seats{display:grid;gap:4px;margin:16px 0;overflow-x:auto;padding:3px}.seats b{align-self:center;text-align:center}
 .seats button{padding:3px 1px 4px;flex-direction:column;font-size:14px;border-color:transparent;background:none;min-height:44px}
-.seats button:hover{background:#ffeef5}.seats .mine{background:var(--yellow);border-color:var(--ink)}
+.seats button:hover{background:#ffeef5}.seats button.mine{color:var(--ink);background:var(--yellow);border-color:var(--ink)}
 #say{font-weight:600;min-height:54px;margin-bottom:12px}#say.bad{color:var(--red)}
 .group{margin-top:18px}.group .row{margin-top:8px}
 #tests{background:var(--pink);padding-block:clamp(48px,7vw,88px)}
@@ -60,7 +60,8 @@ nav{display:flex;gap:clamp(12px,3vw,28px)}nav a{color:inherit;font-weight:600;te
 #tests h3{margin-bottom:8px}
 footer{background:var(--ink);color:var(--white);padding-block:32px}
 @media(max-width:860px){.buy{grid-template-columns:1fr}#map{position:static}}
-@media(max-width:700px){.comet{width:62vw;top:-3%;right:-20vw}#hero .in{padding-top:72px}.seats{grid-template-columns:repeat(6,minmax(0,1fr))}}
+@media(max-width:700px){.comet{width:62vw;top:-3%;right:-20vw}#hero .in{padding-top:72px}}
+#line{background:var(--pink);border-radius:16px;padding:24px}#line svg{width:100%;margin:12px 0}#line p{margin:8px 0}#line .big{font-size:clamp(26px,4vw,38px);font-weight:700}#line button{margin-top:12px}
 @media(prefers-reduced-motion:reduce){*{animation:none!important}}
 </style>
 </head>
@@ -74,7 +75,7 @@ footer{background:var(--ink);color:var(--white);padding-block:32px}
   </svg>
   <div class="in">
     <h1>The ticket shop that stays fair</h1>
-    <p>When a crowd clicks at once, every seat goes to exactly one person and nobody pays twice.</p>
+    <p>Join a fair line, keep your place, and pay once. Every seat goes to exactly one person.</p>
     <a class="go" href="#tickets">Get my ticket</a>
   </div>
   <svg id="scene" viewBox="0 0 1200 330" preserveAspectRatio="xMidYMax slice" role="img" aria-label="A band playing on stage in front of a big crowd"></svg>
@@ -90,7 +91,8 @@ footer{background:var(--ink);color:var(--white);padding-block:32px}
 <section id="tests"><div class="in">
   <h2>Go on, try to break it</h2>
   <ul>
-    <li><h3>Fight over a seat</h3><p>Open this page in two windows and hold the same seat in both. One gets it. The other is shown the closest free ones.</p></li>
+    <li><h3>Lose your place in line</h3><p>Join the concert line, then refresh or close the page. Come back and your place is still yours.</p></li>
+    <li><h3>Fight over a seat</h3><p>Open the movie in two windows and hold the same seat in both. One gets it. The other is shown the closest free ones.</p></li>
     <li><h3>Tap Pay again and again</h3><p>However many times you tap, you pay once and get one set of tickets.</p></li>
     <li><h3>Lose the bank's answer</h3><p>Pay with the third pretend card. The bank takes the money but its reply gets lost. Your seat stays locked until we find out.</p></li>
   </ul>
@@ -99,7 +101,7 @@ footer{background:var(--ink);color:var(--white);padding-block:32px}
 <footer><div class="in"><p>The seats, holds and orders are real records in a database. The shows, the bank and the money are pretend.</p></div></footer>
 <script>
 {
-const $=i=>document.getElementById(i),usd=c=>'$'+(c/100).toFixed(2),esc=s=>String(s).replace(/[&<>"']/g,c=>`&#${c.charCodeAt(0)};`);
+const $=i=>document.getElementById(i),rupees=new Intl.NumberFormat('en-IN',{style:'currency',currency:'INR',trailingZeroDisplay:'stripIfInteger'}),inr=c=>rupees.format(c/100),esc=s=>String(s).replace(/[&<>"']/g,c=>`&#${c.charCodeAt(0)};`);
 const skin=['#8d5535','#f0c09a','#c98058','#5f3823','#e3a57c'],hair=['#2b0d33','#6b2c14','#2b0d33','#f2c200','#c4162a','#2b0d33'],shirt=['#2f3fe0','#ff7fb0','#ffdd33','#1c8c7c','#f26a2e'];
 const face={happy:'M-6 6 q6 7 12 0',sad:'M-6 11 q6 -7 12 0'};
 const fan=(i,mood='happy')=>`<path d="M-24 46 Q-24 16 0 16 Q24 16 24 46Z" fill="${shirt[i%5]}"/><circle r="17" fill="${skin[i%5]}"/><path d="M-18 -1 A18 18 0 0 1 18 -1 Q8 -11 -2 -8 Q-12 -6 -18 -1Z" fill="${hair[i%6]}"/>${i%3==1?`<path d="M-18 -2 q-5 14 0 22 l5 -3 V-2Z M18 -2 q5 14 0 22 l-5 -3 V-2Z" fill="${hair[i%6]}"/>`:''}<circle cx="-6" cy="1" r="2.2" fill="#2b0d33"/><circle cx="6" cy="1" r="2.2" fill="#2b0d33"/>${mood=='sad'?'<path d="M-11 -7 l8 4 M11 -7 l-8 4" stroke="#2b0d33" stroke-width="2.4"/>':''}<path d="${face[mood]}" fill="none" stroke="#2b0d33" stroke-width="2.6" stroke-linecap="round"/>`;
@@ -118,6 +120,7 @@ $('scene').innerHTML=`<path d="M330 0 L190 330 H470Z M600 0 L450 330 H750Z M870 
 const layouts={
   concert:{top:'Stage',areas:{floor:['Floor','M150 72 H370 V222 H150Z',260,130],left:['Left side','M18 72 H136 V222 H60 Q14 160 18 72Z',80,130],right:['Right side','M502 72 H384 V222 H460 Q506 160 502 72Z',440,130],balcony:['Balcony','M62 238 H458 Q430 372 260 372 Q90 372 62 238Z',260,284]}},
   movie:{top:'Screen',areas:{front:['Front','M120 72 H400 L418 156 H102Z',260,98],middle:['Middle','M97 170 H423 L442 260 H78Z',260,199],back:['Back','M73 274 H447 L466 372 H54Z',260,307]}}};
+const special={wheelchair:'wheelchair space',companion:'companion seat'};
 const cards=[['works','Card that works'],['declined','Card that is declined'],['lost-reply','Card whose bank goes quiet']];
 let shows=[],show=null,area=null,seats=[],picked=new Set(),hold=null,order=null,code=false,gold=false,card='works',key=null,busy=false,total=null;
 
@@ -131,44 +134,88 @@ async function api(path,opt={}){
   const body=r.status===204?null:await r.json().catch(()=>({}));
   return {status:r.status,ok:r.ok,body};
 }
-const names=()=>layouts[show.kind].areas,label=s=>`${names()[s.area][0]}, seat ${s.number}`;
+const names=()=>layouts[show.kind].areas,seatName=s=>s.row+s.number,label=s=>`${names()[s.area][0]}, seat ${seatName(s)}${special[s.access]?` (${special[s.access]})`:''}`;
 const secs=()=>Math.max(0,Math.round((hold.until-Date.now())/1000));
 
 function drawShows(){
-  $('shows').innerHTML=shows.map(s=>`<button data-id="${esc(s.id)}" aria-pressed="${s.id===show?.id}"><h3>${esc(s.title)}</h3><span>${esc(s.venue)}</span><span>${new Date(s.starts_at).toLocaleString([],{weekday:'long',month:'long',day:'numeric',hour:'numeric',minute:'2-digit'})}</span><span>${s.seats_left?`${s.seats_left} seats left, from ${usd(s.from_cents)}`:'Sold out'}</span></button>`).join('');
+  $('shows').innerHTML=shows.map(s=>`<button data-id="${esc(s.id)}" aria-pressed="${s.id===show?.id}"><h3>${esc(s.title)}</h3><span>${esc(s.venue)}</span><span>${new Date(s.starts_at).toLocaleString('en-IN',{timeZone:'Asia/Kolkata',timeZoneName:'short',weekday:'long',month:'long',day:'numeric',hour:'numeric',minute:'2-digit'})}</span><span>${s.seats_left?`${s.seats_left} seats left, from ${inr(s.from_cents)}`:'Sold out'}</span></button>`).join('');
 }
 function drawMap(){
   const l=layouts[show.kind];
   $('map').innerHTML=`<rect x="150" y="8" width="220" height="48" rx="8" fill="#2f3fe0"/><text x="260" y="40" text-anchor="middle" font-size="22" font-weight="700" fill="#fff">${l.top}</text>`+Object.entries(l.areas).map(([k,[n,d,x,y]])=>{
-    const mine=seats.filter(s=>s.area===k),left=mine.filter(s=>s.status==='free').length,price=mine[0]?usd(mine[0].price_cents).replace('.00',''):'';
+    const mine=seats.filter(s=>s.area===k),left=mine.filter(s=>s.status==='free').length,price=mine[0]?inr(mine[0].price_cents):'';
     return `<g class="area ${k===area?'on':''}" data-k="${k}" role="button" tabindex="0" aria-pressed="${k===area}" aria-label="${n}, ${price}, ${left} seats left"><path d="${d}"/><text x="${x}" y="${y}" text-anchor="middle" font-size="21" font-weight="700" fill="#2b0d33">${n}<tspan x="${x}" dy="25" font-weight="400">${price}</tspan><tspan x="${x}" dy="24" font-size="18" font-weight="400">${left?left+' left':'Sold out'}</tspan></text></g>`}).join('');
 }
 const clockMark='<g transform="translate(24 28)"><circle r="16" fill="#ffdd33" stroke="#2b0d33" stroke-width="4"/><path d="M0 -8 V0 L6 5" fill="none" stroke="#2b0d33" stroke-width="4" stroke-linecap="round"/></g>';
-const chair=s=>`<svg viewBox="-42 -24 84 82" aria-hidden="true">${back}${s.status!=='free'?fan(s.id*7%30):''}${front}${s.status==='held'?clockMark:''}</svg>${s.number}`;
+const wheel='<rect x="-36" y="-14" width="72" height="68" rx="12" fill="#2f3fe0"/><g fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"><circle cx="-4" cy="28" r="15"/><path d="M-4 4 V22 H12 L18 38"/></g><circle cx="-4" cy="-4" r="5" fill="#fff"/>';
+const plus='<path d="M0 6 V26 M-10 16 H10" stroke="#fff" stroke-width="6" stroke-linecap="round"/>';
+const chair=s=>`<svg viewBox="-42 -24 84 82" aria-hidden="true">${s.access==='wheelchair'?wheel:back}${s.status!=='free'?fan(s.id*7%30):''}${s.access==='wheelchair'?'':front}${s.access==='companion'?plus:''}${s.status==='held'?clockMark:''}</svg>${s.number}`;
 const words={free:'free',held:'someone is paying for it',taken:'taken'};
-const dress=(b,s)=>{b.innerHTML=chair(s);b.className=picked.has(s.id)?'mine':'';b.setAttribute('aria-pressed',picked.has(s.id));b.setAttribute('aria-label',`Seat ${s.number}, ${words[s.status]}`)};
-const holdText=()=>{const list=seats.filter(s=>picked.has(s.id)),sum=list.reduce((a,s)=>a+s.price_cents,0);return list.length?`Hold ${list.length} seat${list.length>1?'s':''}, ${usd(sum)}`:'Pick a seat first'};
+const dress=(b,s)=>{b.innerHTML=chair(s);b.className=picked.has(s.id)?'mine':'';b.setAttribute('aria-pressed',picked.has(s.id));b.setAttribute('aria-label',`Seat ${seatName(s)}, ${special[s.access]?special[s.access]+', ':''}${words[s.status]}`)};
+const holdText=()=>{const list=seats.filter(s=>picked.has(s.id)),sum=list.reduce((a,s)=>a+s.price_cents,0);return list.length?`Hold ${list.length} seat${list.length>1?'s':''}, ${inr(sum)}`:'Pick a seat first'};
 function drawDesk(){
   if(order?.status==='paid')return drawTickets();
   if(hold)return drawPay();
-  $('desk').innerHTML=`<h3>${names()[area][0]}</h3><div class="seats"></div><button class="main" id="hold">${holdText()}</button>`;
+  if(show.has_line&&line?.state!=='in')return drawLine();
+  $('desk').innerHTML=`<h3>${names()[area][0]}</h3>${show.has_line?'<p id="turn" style="font-weight:600"></p>':''}<div class="seats"></div><p>Blue is a wheelchair space. The seat with a plus is for a companion.</p><button class="main" id="hold" style="margin-top:12px">${holdText()}</button>`;
   const box=document.querySelector('.seats');
-  for(const s of seats.filter(s=>s.area===area)){const b=document.createElement('button');b.dataset.seat=s.id;dress(b,s);box.append(b)}
+  const here=seats.filter(s=>s.area===area);let row='';
+  box.style.gridTemplateColumns=`20px repeat(${Math.max(...here.map(s=>s.number))},minmax(38px,1fr))`;
+  for(const s of here){if(s.row!==row){row=s.row;const b=document.createElement('b');b.textContent=row;box.append(b)}const b=document.createElement('button');b.dataset.seat=s.id;dress(b,s);box.append(b)}
+  tick();
 }
 const toggle=(id,on,text)=>`<button id="${id}" aria-pressed="${on}">${text}</button>`;
 function drawPay(){
   const waiting=order?.status==='pending';
   $('desk').innerHTML=`<h3>${hold.seats.length>1?'Your seats':'Your seat'}</h3><p style="margin-top:8px">${hold.seats.map(label).join('<br>')}</p>`+(waiting?'':
-  `<div class="group"><p>Save a little more</p><div class="row">${toggle('code',code,'Fan code, 10% off')}${toggle('gold',gold,'Gold card, $5 off')}</div></div>
+  `<div class="group"><p>Save a little more</p><div class="row">${toggle('code',code,'Fan code, 10% off')}${toggle('gold',gold,'Gold card, ₹50 off')}</div></div>
   <div class="group"><p>Choose a pretend card</p><div class="row">${cards.map(([k,t])=>`<button data-card="${k}" aria-pressed="${card===k}">${t}</button>`).join('')}</div></div>
-  <div class="total"><span id="saved">${total?.discount_cents?`You save ${usd(total.discount_cents)}`:'Total'}</span><b>${total?usd(total.total_cents):''}</b></div>
+  <div class="total"><span id="saved">${total?.discount_cents?`You save ${inr(total.discount_cents)}`:'Total'}</span><b>${total?inr(total.total_cents):''}</b></div>
   <div class="row"><button class="main" id="pay">Pay</button><button id="drop">Let ${hold.seats.length>1?'them':'it'} go</button><span id="clock" style="align-self:center;font-weight:600"></span></div>`);
   tick();
 }
 function drawTickets(){
-  $('desk').innerHTML=order.tickets.map(t=>`<div class="ticket"><div><h3>${esc(show.title)}</h3><p>${esc(show.venue)}</p><p><b>${label(t.seat)}</b></p><p>Ticket ${esc(t.code)}</p></div><div aria-hidden="true">${[...t.code].slice(0,8).map(c=>`<i style="flex-grow:${1+parseInt(c,16)%4}"></i>`).join('')}</div></div>`).join('')+`<p>Paid once: <b>${usd(order.total_cents)}</b></p><div class="row"><button id="again">Buy more</button></div>`;
+  $('desk').innerHTML=order.tickets.map(t=>`<div class="ticket"><div><h3>${esc(show.title)}</h3><p>${esc(show.venue)}</p><p><b>${label(t.seat)}</b></p><p>Ticket ${esc(t.code)}</p></div><div aria-hidden="true">${[...t.code].slice(0,8).map(c=>`<i style="flex-grow:${1+parseInt(c,16)%4}"></i>`).join('')}</div></div>`).join('')+`<p>Paid once: <b>${inr(order.total_cents)}</b></p><div class="row"><button id="again">Buy more</button></div>`;
 }
-function tick(){const c=$('clock');if(c)c.textContent=`Held for you: ${Math.floor(secs()/60)}:${String(secs()%60).padStart(2,'0')}`}
+// The waiting line. The place is kept in localStorage, so closing the page does not lose it.
+const most=()=>show.has_line?4:6,pickText=()=>show.has_line&&line?.state!=='in'?'This show has a fair waiting line.':`Pick up to ${most()} seats.`;
+const clock=until=>{const s=Math.max(0,Math.ceil((until-Date.now())/1000));return `${Math.floor(s/60)}:${String(s%60).padStart(2,'0')}`};
+const places=()=>{try{return JSON.parse(localStorage.stagerushLine||'{}')}catch{return {}}};
+const setPlace=token=>{const p=places();if(token)p[show.id]=token;else delete p[show.id];try{localStorage.stagerushLine=JSON.stringify(p)}catch{}};
+let line=null;
+const said={soon:"You're in the draw. Everyone in it has the same chance.",waiting:'The sale is open. Keep this page open and we will let you in.',in:"It's your turn. Pick up to 4 seats.",over:'Your turn has ended.',sold_out:'Every seat is sold.'};
+async function checkLine(){
+  const token=places()[show.id],id=show.id;
+  if(!show.has_line||!token){line=null;return}
+  const r=await api('/line',{method:'POST',headers:{'X-Line-Token':token}});
+  if(id!==show.id)return;
+  const before=line?.state;
+  if(r.status===404){setPlace(null);line=null}
+  else if(r.ok)line={...r.body,until:Date.now()+(r.body.seconds||0)*1000};
+  document.title=line?.state==='in'?'Your turn! StageRush':'StageRush';
+  if(hold||order)return;
+  if(line?.state!==before){picked.clear();if(line)tell(said[line.state],line.state==='over');drawDesk()}
+  else if(line?.state==='waiting')drawLine();
+}
+function drawLine(){
+  const s=line?.state,open=show.opensAt<=Date.now(),queue=[3,8,1,14,5,10,7].map((f,i)=>`<g transform="translate(${50+i*76} 40)">${fan(f)}</g>`).join('');
+  const picture=`<svg viewBox="0 0 660 96" aria-hidden="true">${queue}<circle cx="606" cy="44" r="42" fill="#ffdd33"/><g transform="translate(606 40)">${fan(11)}</g></svg>`;
+  const html=s==='soon'?`<h3>You're in the draw</h3>${picture}<p class="big">Opens in <span id="opens">${clock(line.until)}</span></p><p>We then mix everyone up and give each fan a random place. Clicking faster does not help.</p>`
+    :s==='waiting'?`<h3>You're in line</h3>${picture}<p class="big">${line.ahead?`At most ${line.ahead} ahead of you`:'You are next'}</p><p>${line.seats_left} seats are free right now.</p><p>If you refresh or lose signal, you keep your place.</p>`
+    :s==='sold_out'?`<h3>Sold out</h3><p>Every seat has been paid for, so there is no reason to keep waiting.</p>`
+    :`<h3>${s==='over'?'Your turn has ended':'Get in the waiting line'}</h3>${picture}<p>${open?'The sale is open. New fans join at the back.':`Opens in <b id="opens">${clock(show.opensAt)}</b>. Join before then and you are in a fair draw, no matter when you clicked.`}</p><p>Each turn lasts 5 minutes, for up to 4 tickets.</p><button class="main" id="join">Join the line</button>`;
+  $('desk').innerHTML=`<div id="line">${html}</div>`;
+}
+async function joinLine(){
+  const r=await api(`/events/${show.id}/line`,{method:'POST'});
+  if(!r.ok)return tell(r.body.message||'That did not work. Please try again.',true);
+  setPlace(r.body.token);line=null;await checkLine();
+}
+function tick(){
+  if($('opens'))$('opens').textContent=clock(line?.state==='soon'?line.until:show.opensAt);
+  if($('turn')&&line)$('turn').textContent=`Your turn: ${clock(line.until)} left`;
+const c=$('clock');if(c)c.textContent=`Held for you: ${clock(hold.until)}`;
+}
 function letGo(){hold=null;order=null;key=null;total=null;picked.clear();keep()}
 
 async function refresh(){
@@ -187,11 +234,11 @@ async function refresh(){
 }
 async function openShow(id){
   show=shows.find(s=>s.id===id);area=Object.keys(names())[0];seats=[];picked.clear();drawShows();
-  await refresh();drawMap();drawDesk();tell('Pick up to 6 seats.');keep();
+  line=null;await refresh();await checkLine();drawMap();drawDesk();if(!line)tell(pickText());keep();
 }
 async function takeSeats(){
   if(!picked.size)return tell('Pick a free seat first.',true);
-  const r=await api(`/events/${show.id}/holds`,{method:'POST',body:{seat_ids:[...picked]}});
+  const r=await api(`/events/${show.id}/holds`,{method:'POST',body:{seat_ids:[...picked]},headers:show.has_line?{'X-Line-Token':places()[show.id]}:{}});
   if(r.status===201){hold={...r.body,until:Date.now()+r.body.seconds*1000};key=null;tell(`Nobody else can take ${hold.seats.length>1?'these seats':'this seat'} while you pay.`);await price()}
   else if(r.status===409){picked.clear();const n=r.body.nearby;tell(r.body.message+(n.length?` Closest free: ${n.map(label).join(', and ')}.`:' This show is sold out.'),true);await refresh();drawDesk()}
   else tell(r.body.message||'That did not work. Please try again.',true);
@@ -228,29 +275,35 @@ $('desk').onclick=e=>{
   const b=e.target.closest('button');if(!b)return;
   if(b.dataset.seat){
     const s=seats.find(s=>s.id===+b.dataset.seat);
-    if(s.status!=='free')return tell(`Seat ${s.number} is ${s.status==='held'?'being paid for by someone else':'taken'}.`,true);
-    if(!picked.delete(s.id)){if(picked.size>5)return tell('You can hold 6 seats at a time.',true);picked.add(s.id)}
-    dress(b,s);$('hold').textContent=holdText();tell('Pick up to 6 seats.');
+    if(s.status!=='free')return tell(`Seat ${seatName(s)} is ${s.status==='held'?'being paid for by someone else':'taken'}.`,true);
+    if(!picked.delete(s.id)){if(picked.size>=most())return tell(`You can get ${most()} seats at a time.`,true);picked.add(s.id)}
+    dress(b,s);$('hold').textContent=holdText();tell(picked.has(s.id)&&special[s.access]?`This is a ${special[s.access]}. Please pick it only if you need it.`:pickText());
   }
+  else if(b.id==='join')once(joinLine);
   else if(b.id==='hold')once(takeSeats);
   else if(b.id==='pay')once(pay);
   else if(b.id==='code'||b.id==='gold')once(async()=>{if(key)return pay();if(b.id==='code')code=!code;else gold=!gold;await price();focusOn('#'+b.id);keep()});
   else if(b.dataset.card)once(async()=>{if(key)return pay();card=b.dataset.card;drawDesk();focusOn(`[data-card=${card}]`);keep()})
   else if(b.id==='drop')once(async()=>{await api('/holds/'+hold.id,{method:'DELETE'});if(key)return pay();letGo();await refresh();drawDesk();tell('Your seat is free for someone else now.')});
-  else if(b.id==='again')once(async()=>{letGo();await refresh();drawDesk();tell('Pick up to 6 seats.')});
+  else if(b.id==='again')once(async()=>{letGo();await refresh();await checkLine();drawDesk();tell(pickText())});
 };
 setInterval(()=>{
-  if(!hold||order)return;tick();
+  if(show)tick();
+  if(!hold||order)return;
   if(!secs()&&!busy)once(async()=>{if(key)return pay();letGo();await refresh();drawDesk();tell('Time ran out, so the seat is free again. Pick a seat to try again.',true)});
 },1000);
 // shortcut: polling every 2 seconds, move to server-sent events when many people watch one show.
 setInterval(async()=>{
-  if(document.hidden||busy||!show)return;
-  try{if(order?.status==='pending'){const r=await api('/orders/'+order.id);if(r.ok&&r.body.status!=='pending'){order=r.body;settled()}}await refresh()}catch{}
+  if(busy||!show)return;
+  try{
+    await checkLine(); // even in a background tab, or the fan would look gone
+    if(document.hidden)return;
+    if(order?.status==='pending'){const r=await api('/orders/'+order.id);if(r.ok&&r.body.status!=='pending'){order=r.body;settled()}}await refresh()}catch{}
 },2000);
 
 once(async()=>{
   shows=(await api('/events')).body;
+  for(const s of shows)s.opensAt=Date.now()+(s.opens_in||0)*1000;
   if(!shows.length)return tell('No shows are on sale yet. Run "make reset" to add the pretend ones.',true);
   let old={};try{old=JSON.parse(sessionStorage.stagerush||'{}')}catch{}
   await openShow(shows.some(s=>s.id===old.show)?old.show:(shows.find(s=>s.kind==='concert')||shows[0]).id);

@@ -18,8 +18,16 @@ from sqlalchemy.exc import TimeoutError as PoolTimeout
 from stagerush.adapters.fake_bank import FakeBank
 from stagerush.adapters.postgres import PostgresStore
 from stagerush.application.checkout import Checkout
-from stagerush.application.ports import HoldExpired, KeyReused, NotFound, SeatsTaken
+from stagerush.application.ports import (
+    HoldExpired,
+    KeyReused,
+    NotFound,
+    NotYourTurn,
+    SeatsTaken,
+    TicketLimit,
+)
 from stagerush.config import Settings
+from stagerush.domain.line import TICKETS_PER_FAN, LineStatus
 from stagerush.domain.orders import Order, Seat
 from stagerush.domain.pricing import UnknownCode
 
@@ -54,11 +62,20 @@ class PayIn(BaseModel):
 
 
 Token = Annotated[str, Header(alias="X-Hold-Token", max_length=100)]
+LineToken = Annotated[str, Header(alias="X-Line-Token", max_length=100)]
+MaybeLineToken = Annotated[str | None, Header(alias="X-Line-Token", max_length=100)]
 Key = Annotated[str, Header(alias="Idempotency-Key", min_length=8, max_length=100)]
 
 
 def seat_json(s: Seat) -> dict[str, Any]:
-    return {"id": s.id, "area": s.area, "number": s.number, "price_cents": s.price.cents}
+    return {
+        "id": s.id,
+        "area": s.area,
+        "row": s.row,
+        "number": s.number,
+        "access": s.access,
+        "price_cents": s.price.cents,
+    }
 
 
 def order_json(o: Order) -> dict[str, Any]:
@@ -113,6 +130,8 @@ def create_app(settings: Settings) -> FastAPI:
 
     refuse(NotFound, 404, "We could not find that.")
     refuse(HoldExpired, 410, "Time ran out, so the seat is free again. Pick a seat to try again.")
+    refuse(NotYourTurn, 403, "This show has a waiting line, and it is not your turn.")
+    refuse(TicketLimit, 403, f"Each fan can get {TICKETS_PER_FAN} tickets for this show.")
     refuse(KeyReused, 422, "That purchase was already sent with different details.")
     refuse(UnknownCode, 422, "That fan code does not exist.")
     refuse(OperationalError, 503, "We cannot reach our database. Please try again shortly.")
@@ -148,9 +167,17 @@ def create_app(settings: Settings) -> FastAPI:
             raise HTTPException(404, "We could not find that.")
         return {"id": event_id, "seats": seats}
 
+    @app.post("/api/events/{event_id}/line", status_code=201)
+    def join_line(event_id: str) -> dict[str, str]:
+        return {"token": checkout.join_line(event_id)}
+
+    @app.post("/api/line", response_model_exclude_none=True)
+    def check_line(line_token: LineToken) -> LineStatus:
+        return checkout.check_line(line_token)
+
     @app.post("/api/events/{event_id}/holds", status_code=201)
-    def hold(event_id: str, body: HoldIn) -> dict[str, Any]:
-        h, token = checkout.hold(event_id, body.seat_ids)
+    def hold(event_id: str, body: HoldIn, line_token: MaybeLineToken = None) -> dict[str, Any]:
+        h, token = checkout.hold(event_id, body.seat_ids, line_token)
         return {
             "id": str(h.id),
             "token": token,

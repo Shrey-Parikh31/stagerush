@@ -33,6 +33,16 @@ MUST_BE_ZERO = {
         "SELECT count(*) FROM seats s WHERE status = 'sold' "
         "AND NOT EXISTS (SELECT 1 FROM tickets t WHERE t.seat_id = s.id)"
     ),
+    "fans with more than 4 tickets for a show with a line": (
+        "SELECT count(*) FROM (SELECT h.line_place FROM tickets t "
+        "JOIN orders o ON o.id = t.order_id JOIN holds h ON h.id = o.hold_id "
+        "WHERE h.line_place IS NOT NULL GROUP BY h.line_place HAVING count(*) > 4) x"
+    ),
+    "seats sold without a turn in line": (
+        "SELECT count(*) FROM tickets t JOIN orders o ON o.id = t.order_id "
+        "JOIN holds h ON h.id = o.hold_id JOIN seats s ON s.id = t.seat_id "
+        "JOIN events e ON e.id = s.event_id WHERE e.room IS NOT NULL AND h.line_place IS NULL"
+    ),
     "payments still waiting": "SELECT count(*) FROM orders WHERE status = 'pending'",
 }
 

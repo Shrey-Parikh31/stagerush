@@ -54,10 +54,10 @@ def test_buying_a_ticket(client, db):
     assert seat_status(client) == "held"
     r = pay(client, h, code="COMET10", gold=True)
     assert r.status_code == 200
-    assert (r.json()["status"], r.json()["total_cents"]) == ("paid", 10300)
+    assert (r.json()["status"], r.json()["total_cents"]) == ("paid", 5800)
     assert len(r.json()["tickets"]) == 1
     assert seat_status(client) == "taken"
-    assert scalar(db, "SELECT sum(amount_cents) FROM bank_charges WHERE approved") == 10300
+    assert scalar(db, "SELECT sum(amount_cents) FROM bank_charges WHERE approved") == 5800
 
 
 def test_forty_fans_one_seat_one_winner(client):
@@ -171,7 +171,7 @@ def test_quote_matches_what_is_charged(client):
         params={"code": "COMET10", "gold": True},
         headers={"X-Hold-Token": h["token"]},
     ).json()
-    assert q["total_cents"] == 24000 - 2400 - 500
+    assert q["total_cents"] == 24000 - 2400 - 5000
     assert pay(client, h, code="COMET10", gold=True).json()["total_cents"] == q["total_cents"]
 
 
