@@ -2,6 +2,8 @@
 POSTGRES_PORT ?= 5432
 export POSTGRES_PORT
 export STAGERUSH_DATABASE_URL ?= postgresql+psycopg://stagerush:stagerush@127.0.0.1:$(POSTGRES_PORT)/stagerush
+# Shows sign-in codes on the page, since no text messages are sent. Only for this computer.
+export STAGERUSH_DEMO_CODES ?= true
 COMPOSE = docker compose -f deploy/compose/compose.yaml
 API = cd services/api &&
 
@@ -12,7 +14,7 @@ up: docker-ready ## database on, tables made
 	$(API) uv run alembic upgrade head
 
 OPENS_IN ?= 60
-reset: ## two pretend shows, deleting all orders: make reset OPENS_IN=10
+reset: ## eight pretend shows, deleting all orders: make reset OPENS_IN=10
 	$(API) uv run python -m stagerush.seed --reset --opens-in $(OPENS_IN)
 
 run: ## open http://127.0.0.1:8000

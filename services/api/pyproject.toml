@@ -30,6 +30,8 @@ select = ["E", "F", "I", "B", "UP", "S", "SIM"]
 "tests/*" = ["S101", "S608"]
 "src/stagerush/adapters/postgres.py" = ["S608"]  # only the FREE and MINE constants are joined in
 
+"src/stagerush/verify.py" = ["S608"]  # only the ticket limits are joined in
+
 [tool.mypy]
 strict = true
 files = ["src"]

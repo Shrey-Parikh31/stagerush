@@ -7,9 +7,10 @@ from pathlib import Path
 from typing import Annotated, Any
 from uuid import UUID
 
-from fastapi import FastAPI, Header, HTTPException, Request, Response
+from fastapi import Cookie, Depends, FastAPI, Header, HTTPException, Request, Response
 from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import FileResponse, JSONResponse
+from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field, field_validator
 from sqlalchemy import create_engine, text
 from sqlalchemy.exc import OperationalError
@@ -17,22 +18,40 @@ from sqlalchemy.exc import TimeoutError as PoolTimeout
 
 from stagerush.adapters.fake_bank import FakeBank
 from stagerush.adapters.postgres import PostgresStore
+from stagerush.adapters.postgres_accounts import RESEND_SECONDS, PostgresAccounts
+from stagerush.application.accounts import SESSION_SECONDS, Accounts
 from stagerush.application.checkout import Checkout
 from stagerush.application.ports import (
+    CodeExpired,
+    Fan,
     HoldExpired,
     KeyReused,
     NotFound,
+    NotSignedIn,
     NotYourTurn,
     SeatsTaken,
     TicketLimit,
+    TooManyCodes,
+    WrongCode,
 )
 from stagerush.config import Settings
-from stagerush.domain.line import TICKETS_PER_FAN, LineStatus
-from stagerush.domain.orders import Order, Seat
+from stagerush.domain.line import LineStatus
+from stagerush.domain.orders import TICKETS_PER_FAN, Hold, Order, Seat
+from stagerush.domain.phone import BadPhone
 from stagerush.domain.pricing import UnknownCode
 
 log = logging.getLogger("stagerush")
-PAGE = Path(__file__).parent / "static" / "index.html"
+STATIC = Path(__file__).parent / "static"
+COOKIE = "stagerush"
+PAGE_HEADERS = {
+    "Cache-Control": "no-cache",
+    "Content-Security-Policy": (
+        "default-src 'self'; img-src 'self' data:; font-src https://fonts.gstatic.com; "
+        "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; "
+        "frame-ancestors 'none'; base-uri 'none'; form-action 'self'"
+    ),
+    "Referrer-Policy": "same-origin",
+}
 PAY_CODES = {"paid": 200, "pending": 202, "failed": 402}
 
 
@@ -45,7 +64,7 @@ class Card(StrEnum):
 
 
 class HoldIn(BaseModel):
-    seat_ids: list[int] = Field(min_length=1, max_length=6)
+    seat_ids: list[int] = Field(min_length=1, max_length=TICKETS_PER_FAN)
 
     @field_validator("seat_ids")
     @classmethod
@@ -61,9 +80,15 @@ class PayIn(BaseModel):
     gold: bool = False
 
 
-Token = Annotated[str, Header(alias="X-Hold-Token", max_length=100)]
-LineToken = Annotated[str, Header(alias="X-Line-Token", max_length=100)]
-MaybeLineToken = Annotated[str | None, Header(alias="X-Line-Token", max_length=100)]
+class PhoneIn(BaseModel):
+    phone: str = Field(max_length=30)
+
+
+class SignInIn(PhoneIn):
+    code: str = Field(pattern=r"^[0-9]{6}$")
+
+
+Session = Annotated[str | None, Cookie(alias=COOKIE, max_length=100)]
 Key = Annotated[str, Header(alias="Idempotency-Key", min_length=8, max_length=100)]
 
 
@@ -82,8 +107,21 @@ def order_json(o: Order) -> dict[str, Any]:
     return {
         "id": str(o.id),
         "status": o.status,
+        "event_id": o.event_id,
+        "created_at": o.created_at,
         "total_cents": o.total.cents,
+        "seats": [seat_json(s) for s in o.seats],
         "tickets": [{"code": t.code, "seat": seat_json(t.seat)} for t in o.tickets],
+    }
+
+
+def hold_json(h: Hold) -> dict[str, Any]:
+    return {
+        "id": str(h.id),
+        "event_id": h.event_id,
+        "seconds": h.seconds,
+        "seats": [seat_json(s) for s in h.seats],
+        "order": order_json(h.order) if h.order else None,
     }
 
 
@@ -98,6 +136,14 @@ def create_app(settings: Settings) -> FastAPI:
     )
     store = PostgresStore(engine)
     checkout = Checkout(store, FakeBank(engine))
+    accounts = Accounts(PostgresAccounts(engine))
+
+    def signed_in(session: Session = None) -> Fan:
+        if session is None:
+            raise NotSignedIn
+        return accounts.fan(session)
+
+    Me = Annotated[Fan, Depends(signed_in)]
 
     async def keep_recovering() -> None:
         while True:
@@ -131,7 +177,11 @@ def create_app(settings: Settings) -> FastAPI:
     refuse(NotFound, 404, "We could not find that.")
     refuse(HoldExpired, 410, "Time ran out, so the seat is free again. Pick a seat to try again.")
     refuse(NotYourTurn, 403, "This show has a waiting line, and it is not your turn.")
-    refuse(TicketLimit, 403, f"Each turn is for up to {TICKETS_PER_FAN} tickets.")
+    refuse(NotSignedIn, 401, "Please sign in first.")
+    refuse(BadPhone, 422, "Enter a 10-digit Indian mobile number.")
+    refuse(WrongCode, 422, "That code is not right. Check it and try again.")
+    refuse(CodeExpired, 410, "That code no longer works. Ask for a new one.")
+    refuse(TooManyCodes, 429, "Too many codes for this number. Wait a little, then try again.")
     refuse(KeyReused, 422, "That purchase was already sent with different details.")
     refuse(UnknownCode, 422, "That fan code does not exist.")
     refuse(OperationalError, 503, "We cannot reach our database. Please try again shortly.")
@@ -141,6 +191,23 @@ def create_app(settings: Settings) -> FastAPI:
     async def seats_taken(_: Request, exc: SeatsTaken) -> JSONResponse:
         nearby = [seat_json(s) for s in exc.nearby]
         return JSONResponse({"message": "Someone got there first.", "nearby": nearby}, 409)
+
+    @app.exception_handler(HTTPException)
+    async def refused(_: Request, exc: HTTPException) -> JSONResponse:
+        return JSONResponse({"message": exc.detail}, exc.status_code)
+
+    @app.exception_handler(404)
+    async def lost(request: Request, exc: HTTPException) -> Response:
+        """A person with a wrong address gets the site, which says so. Programs get JSON."""
+        if request.url.path.startswith(("/api/", "/static/")):
+            return JSONResponse({"message": exc.detail}, 404)
+        return FileResponse(STATIC / "index.html", 404, headers=PAGE_HEADERS)
+
+    @app.exception_handler(TicketLimit)
+    async def ticket_limit(_: Request, exc: TicketLimit) -> JSONResponse:
+        return JSONResponse(
+            {"message": f"One person can have up to {exc.limit} tickets for this show."}, 403
+        )
 
     @app.get("/healthz")
     async def healthz() -> dict[str, str]:
@@ -152,9 +219,61 @@ def create_app(settings: Settings) -> FastAPI:
             c.execute(text("SELECT 1"))
         return {"status": "ready"}
 
+    # The browser shows the right page for each address. These are the addresses it knows.
     @app.get("/", include_in_schema=False)
+    @app.get("/events/{event_id}", include_in_schema=False)
+    @app.get("/events/{event_id}/seats", include_in_schema=False)
+    @app.get("/checkout/{hold_id}", include_in_schema=False)
+    @app.get("/orders/{order_id}", include_in_schema=False)
+    @app.get("/tickets", include_in_schema=False)
+    @app.get("/sign-in", include_in_schema=False)
+    @app.get("/how-it-works", include_in_schema=False)
     def page() -> FileResponse:
-        return FileResponse(PAGE, headers={"Cache-Control": "no-cache"})
+        return FileResponse(STATIC / "index.html", headers=PAGE_HEADERS)
+
+    class FreshFiles(StaticFiles):
+        """Browsers ask each time if a file changed, so a new version is never mixed with an old."""
+
+        def file_response(self, *args: Any, **kw: Any) -> Response:
+            r = super().file_response(*args, **kw)
+            r.headers["Cache-Control"] = "no-cache"
+            return r
+
+    app.mount("/static", FreshFiles(directory=STATIC))
+
+    @app.post("/api/sign-in/code")
+    def send_code(body: PhoneIn) -> dict[str, Any]:
+        # shortcut: no text message company yet, so codes only work in the demo. Before a real one
+        # is added, also limit how many codes one address can ask for: each text costs money.
+        if not settings.demo_codes:
+            raise HTTPException(503, "Sign-in is not switched on yet.")
+        return {"resend_seconds": RESEND_SECONDS, "demo_code": accounts.new_code(body.phone)}
+
+    @app.post("/api/sign-in", status_code=204)
+    def sign_in(body: SignInIn, request: Request, response: Response) -> None:
+        response.set_cookie(
+            COOKIE,
+            accounts.sign_in(body.phone, body.code),
+            max_age=SESSION_SECONDS,
+            httponly=True,
+            samesite="lax",
+            secure=request.url.scheme == "https",
+        )
+
+    @app.post("/api/sign-out", status_code=204)
+    def sign_out(response: Response, session: Session = None) -> None:
+        if session:
+            accounts.sign_out(session)
+        response.delete_cookie(COOKIE)
+
+    @app.get("/api/me")
+    def me(session: Session = None) -> dict[str, Any] | None:
+        """Null when signed out: asking who you are is not an error."""
+        try:
+            fan = signed_in(session)
+        except NotSignedIn:
+            return None
+        return {"phone": fan.phone, **store.doing(fan.id)}
 
     @app.get("/api/events")
     def events() -> list[dict[str, Any]]:
@@ -167,46 +286,50 @@ def create_app(settings: Settings) -> FastAPI:
             raise HTTPException(404, "We could not find that.")
         return {"id": event_id, "seats": seats}
 
-    @app.post("/api/events/{event_id}/line", status_code=201)
-    def join_line(event_id: str) -> dict[str, str]:
-        return {"token": checkout.join_line(event_id)}
+    @app.post("/api/events/{event_id}/line", status_code=204)
+    def join_line(event_id: str, fan: Me) -> None:
+        checkout.join_line(event_id, fan.id)
 
-    @app.post("/api/line", response_model_exclude_none=True)
-    def check_line(line_token: LineToken) -> LineStatus:
-        return checkout.check_line(line_token)
+    @app.post("/api/events/{event_id}/line/check", response_model_exclude_none=True)
+    def check_line(event_id: str, fan: Me) -> LineStatus:
+        return store.check_line(event_id, fan.id)
 
     @app.post("/api/events/{event_id}/holds", status_code=201)
-    def hold(event_id: str, body: HoldIn, line_token: MaybeLineToken = None) -> dict[str, Any]:
-        h, token = checkout.hold(event_id, body.seat_ids, line_token)
-        return {
-            "id": str(h.id),
-            "token": token,
-            "seconds": h.seconds,
-            "seats": [seat_json(s) for s in h.seats],
-        }
+    def hold(event_id: str, body: HoldIn, fan: Me) -> dict[str, Any]:
+        return hold_json(checkout.hold(event_id, body.seat_ids, fan.id))
+
+    @app.get("/api/holds/{hold_id}")
+    def get_hold(hold_id: UUID, fan: Me) -> dict[str, Any]:
+        return hold_json(store.hold(hold_id, fan.id))
 
     @app.get("/api/holds/{hold_id}/quote")
     def quote(
-        hold_id: UUID, token: Token, code: str | None = None, gold: bool = False
+        hold_id: UUID, fan: Me, code: str | None = None, gold: bool = False
     ) -> dict[str, int]:
-        q = checkout.quote(hold_id, token, code, gold)
-        return {"discount_cents": q.discount.cents, "total_cents": q.total.cents}
+        q = checkout.quote(hold_id, fan.id, code, gold)
+        return {
+            "subtotal_cents": q.subtotal.cents,
+            "discount_cents": q.discount.cents,
+            "total_cents": q.total.cents,
+        }
 
     @app.delete("/api/holds/{hold_id}", status_code=204)
-    def release(hold_id: UUID, token: Token) -> None:
-        checkout.release(hold_id, token)
+    def release(hold_id: UUID, fan: Me) -> None:
+        store.release(hold_id, fan.id)
 
     @app.post("/api/holds/{hold_id}/pay")
-    def pay(
-        hold_id: UUID, body: PayIn, token: Token, key: Key, response: Response
-    ) -> dict[str, Any]:
-        order = checkout.pay(hold_id, token, key, body.card, body.code, body.gold)
+    def pay(hold_id: UUID, body: PayIn, fan: Me, key: Key, response: Response) -> dict[str, Any]:
+        order = checkout.pay(hold_id, fan.id, key, body.card, body.code, body.gold)
         response.status_code = PAY_CODES[order.status]
         return order_json(order)
 
+    @app.get("/api/orders")
+    def orders(fan: Me) -> list[dict[str, Any]]:
+        return [order_json(o) for o in store.orders(fan.id)]
+
     @app.get("/api/orders/{order_id}")
-    def order(order_id: UUID, token: Token) -> dict[str, Any]:
-        return order_json(checkout.order(order_id, token))
+    def order(order_id: UUID, fan: Me) -> dict[str, Any]:
+        return order_json(store.order(order_id, fan.id))
 
     return app
 

@@ -5,6 +5,7 @@ import sys
 from sqlalchemy import create_engine, text
 
 from stagerush.config import Settings
+from stagerush.domain.orders import TICKETS_PER_FAN, TICKETS_PER_FAN_WITH_LINE
 
 FACTS = {
     "tickets sold": "SELECT count(*) FROM tickets",
@@ -33,15 +34,18 @@ MUST_BE_ZERO = {
         "SELECT count(*) FROM seats s WHERE status = 'sold' "
         "AND NOT EXISTS (SELECT 1 FROM tickets t WHERE t.seat_id = s.id)"
     ),
-    "fans with more than 4 tickets for a show with a line": (
-        "SELECT count(*) FROM (SELECT h.line_place FROM tickets t "
+    "people with more tickets for a show than allowed": (
+        "SELECT count(*) FROM (SELECT 1 FROM tickets t "
         "JOIN orders o ON o.id = t.order_id JOIN holds h ON h.id = o.hold_id "
-        "WHERE h.line_place IS NOT NULL GROUP BY h.line_place HAVING count(*) > 4) x"
+        "JOIN seats s ON s.id = t.seat_id JOIN events e ON e.id = s.event_id "
+        "GROUP BY h.fan_id, e.id HAVING count(*) > "
+        f"CASE WHEN e.room IS NULL THEN {TICKETS_PER_FAN} ELSE {TICKETS_PER_FAN_WITH_LINE} END) x"
     ),
-    "seats sold without a turn in line": (
+    "seats sold to someone who was never in line": (
         "SELECT count(*) FROM tickets t JOIN orders o ON o.id = t.order_id "
         "JOIN holds h ON h.id = o.hold_id JOIN seats s ON s.id = t.seat_id "
-        "JOIN events e ON e.id = s.event_id WHERE e.room IS NOT NULL AND h.line_place IS NULL"
+        "JOIN events e ON e.id = s.event_id WHERE e.room IS NOT NULL AND NOT EXISTS (SELECT 1 "
+        "FROM line_places l WHERE l.event_id = e.id AND l.fan_id = h.fan_id)"
     ),
     "payments still waiting": "SELECT count(*) FROM orders WHERE status = 'pending'",
 }

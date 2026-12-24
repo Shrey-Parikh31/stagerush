@@ -21,4 +21,10 @@ def test_alive_but_not_ready_without_a_database():
 
 
 def test_the_page_is_served(client):
-    assert "StageRush" in client.get("/").text
+    for path in ("/", "/events/show", "/events/show/seats", "/tickets", "/sign-in"):
+        r = client.get(path)
+        assert "StageRush" in r.text
+        assert "frame-ancestors 'none'" in r.headers["content-security-policy"]
+    assert client.get("/api/nope").json() == {"message": "Not Found"}
+    lost = client.get("/nope")
+    assert (lost.status_code, "StageRush" in lost.text) == (404, True)

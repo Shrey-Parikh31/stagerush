@@ -1,4 +1,5 @@
 from dataclasses import dataclass
+from datetime import datetime
 from enum import StrEnum
 from uuid import UUID
 
@@ -9,6 +10,10 @@ class OrderStatus(StrEnum):
     PENDING = "pending"
     PAID = "paid"
     FAILED = "failed"
+
+
+TICKETS_PER_FAN = 6
+TICKETS_PER_FAN_WITH_LINE = 4
 
 
 class IllegalMove(Exception):
@@ -32,13 +37,6 @@ class Seat:
 
 
 @dataclass(frozen=True)
-class Hold:
-    id: UUID
-    seconds: int
-    seats: list[Seat]
-
-
-@dataclass(frozen=True)
 class Ticket:
     code: str
     seat: Seat
@@ -50,4 +48,16 @@ class Order:
     status: OrderStatus
     card: str
     total: Money
+    event_id: str
+    created_at: datetime
+    seats: list[Seat]
     tickets: list[Ticket]
+
+
+@dataclass(frozen=True)
+class Hold:
+    id: UUID
+    event_id: str
+    seconds: int
+    seats: list[Seat]
+    order: Order | None = None  # set once a payment has started or gone through

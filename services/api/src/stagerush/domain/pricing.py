@@ -9,7 +9,7 @@ class UnknownCode(Exception):
 
 @dataclass(frozen=True, order=True)
 class Money:
-    cents: int  # hundredths: paise for rupees
+    cents: int  # US cents
 
     def __post_init__(self) -> None:
         if type(self.cents) is not int or self.cents < 0:
@@ -22,7 +22,7 @@ class Money:
         return Money(self.cents - other.cents)
 
 
-GOLD_CARD_OFF = Money(5000)
+GOLD_CARD_OFF = Money(500)
 
 
 @dataclass(frozen=True)

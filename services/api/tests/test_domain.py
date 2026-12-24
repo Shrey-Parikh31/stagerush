@@ -8,7 +8,7 @@ from stagerush.domain.pricing import Money, UnknownCode, quote
 
 def test_both_discounts_stack():
     q = quote(Money(12000), "COMET10", gold=True)
-    assert (q.discount, q.total) == (Money(6200), Money(5800))
+    assert (q.discount, q.total) == (Money(1700), Money(10300))
 
 
 def test_unknown_code_is_refused():
