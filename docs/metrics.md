@@ -5,14 +5,14 @@ these are not production numbers.
 
 ## With the waiting line: 500 fans, 180 seats: 2026-12-23
 
-Commands: `make reset OPENS_IN=20` (8 for runs 2 and 3), `k6 run --quiet load/rush.js`, `make verify`.
-All 500 fans join before the sale opens. 40 may shop at once. The audit passed after all three runs; run 3 is shown.
+Commands: `make reset OPENS_IN=20` (8 for runs 2 to 4), `k6 run --quiet load/rush.js`, `make verify`.
+All 500 fans join before the sale opens. 40 may shop at once. The audit passed after all four runs; run 4 is shown. Run 4 is the current code: before it, the time after which a silent fan is skipped went from 15 to 90 seconds.
 
-| | No line (last run of the older test) | With the line, runs 1, 2, 3 |
+| | No line (last run of the older test) | With the line, runs 1, 2, 3, 4 |
 |---|---|---|
-| Times a fan was beaten to a seat | 575 | 7, 18, 9 |
-| Middle reply time, ms | 209 | 4, 15, 7 |
-| Tickets sold | 180 | 180, 180, 180 |
+| Times a fan was beaten to a seat | 575 | 7, 18, 9, 14 |
+| Middle reply time, ms | 209 | 4, 15, 7, 7 |
+| Tickets sold | 180 | 180, 180, 180, 180 |
 
 The older test had no waiting before the sale, so its reply times are not a strict like for like comparison.
 
@@ -159,6 +159,49 @@ k6 exit 0
     NETWORK
     data_received..................: 4.6 MB 382 kB/s
     data_sent......................: 1.1 MB 91 kB/s
+```
+
+### With the line, run 4, started 21:19:54 EST
+
+```text
+█ THRESHOLDS
+
+    checks
+    ✓ 'rate==1' rate=100.00%
+
+    http_req_failed
+    ✓ 'rate==0' rate=0.00%
+
+  █ TOTAL RESULTS
+
+    checks_total.......: 197     15.681231/s
+    checks_succeeded...: 100.00% 197 out of 197
+    checks_failed......: 0.00%   0 out of 197
+
+    ✓ both taps got the same order
+    ✓ declined
+
+    CUSTOM
+    fans_told_sold_out.............: 320    25.472051/s
+    fans_with_ticket...............: 180    14.328029/s
+    seconds_from_opening_to_turn...: med=0.9425 p(95)=2.2988  max=3.263
+    times_beaten_to_a_seat.........: 14     1.114402/s
+
+    HTTP
+    http_req_duration..............: med=7.31ms p(95)=28.65ms max=72.5ms
+      { expected_response:true }...: med=7.31ms p(95)=28.65ms max=72.5ms
+    http_req_failed................: 0.00%  0 out of 6921
+    http_reqs......................: 6921   550.912699/s
+
+    EXECUTION
+    iteration_duration.............: med=11.5s  p(95)=12.26s  max=12.56s
+    iterations.....................: 500    39.800079/s
+    vus............................: 106    min=106       max=500
+    vus_max........................: 500    min=500       max=500
+
+    NETWORK
+    data_received..................: 4.7 MB 375 kB/s
+    data_sent......................: 1.1 MB 89 kB/s
 ```
 
 ## Before the waiting line: 500 fans, 180 seats: 2026-12-23, 21:00:56 EST

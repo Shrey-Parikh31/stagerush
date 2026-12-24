@@ -10,12 +10,12 @@ BookMyShow was not opened. Its rows come from its help pages and news reports.
 | A limit per person | BookMyShow (4 for Coldplay), District (up to 10 at once) | **Added:** 4 per place in line |
 | Rows, seat names, wheelchair and companion seats | AMC | **Added** |
 | Rupees and Indian time | District, BookMyShow | **Added** |
-| Sign in with a phone number or email | All | Missing. Without it, one person can join the line many times |
+| Accounts with sign-in | AMC, Regal, District, BookMyShow | Missing. Without it, one person can join the line many times |
 | Tickets checked at the door, not screenshots | BookMyShow | Missing |
 | Passing a ticket to a friend, or official resale | BookMyShow | Missing |
-| Many cities, cinemas, dates and search | All | Missing |
+| Many places, dates and search | AMC, Regal, District | Missing |
 | Early sale for some card holders | District | Missing |
-| Real payments, such as UPI | All | Missing: the bank is pretend |
+| Real payments | Every site sells for real; I did not go as far as any checkout, so which kinds is not checked | Missing: the bank is pretend |
 | Food, rewards points, gift cards | AMC, Regal | Missing, and not needed yet |
 | Venues adding their own shows | District | Missing |
 
