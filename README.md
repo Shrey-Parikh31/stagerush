@@ -1,7 +1,7 @@
 # StageRush
 
 A ticket shop for concerts and movies that stays fair when a crowd clicks at once.
-Every seat goes to one person, and nobody pays twice, even if the bank's reply gets lost.
+Fans get a fair, random place in line that survives a refresh. Every seat goes to one person, and nobody pays twice, even if the bank's reply gets lost.
 
 The seats, holds and orders are real database records. The shows, the bank and the money are pretend.
 
@@ -21,11 +21,11 @@ make reset
 make run
 ```
 
-Then open http://127.0.0.1:8000. `make reset` deletes every order and puts two shows on sale.
+Then open http://127.0.0.1:8000. `make reset` deletes every order and puts up two shows. The concert sale opens after 60 seconds, or sooner with `make reset OPENS_IN=10`.
 
 ## Prove it
 
-With the site running and [k6](https://k6.io) installed, `make rush` sends 500 pretend fans at 180 seats.
+With the site running and [k6](https://k6.io) installed, `make rush` sends 500 pretend fans through the line for 180 seats.
 Wait 15 seconds for lost payments to settle, then `make verify` checks the database for broken promises.
 Measured results, and the runs that failed first, are in [docs/metrics.md](docs/metrics.md).
 
@@ -33,6 +33,10 @@ Measured results, and the runs that failed first, are in [docs/metrics.md](docs/
 
 [docs/architecture.md](docs/architecture.md) follows one ticket from click to paid.
 [ADR-001](docs/adr/001-seat-holds.md) explains the seat lock.
+
+## Compared with real ticket sites
+
+[docs/real-sites.md](docs/real-sites.md) lists what AMC, Regal, District and BookMyShow have that this does not.
 
 ## Not built yet
 

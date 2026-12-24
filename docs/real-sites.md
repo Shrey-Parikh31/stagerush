@@ -1,0 +1,28 @@
+# What real ticket sites have, and what we lack
+
+Looked at on 2026-12-23, without buying, signing in or holding seats.
+Seen directly: AMC (showtimes and seat map), Regal (showtimes only: a "verify you are human" check came before its seat map), District (event page and ticket picker).
+BookMyShow was not opened. Its rows come from its help pages and news reports.
+
+| What they have | Where | StageRush |
+|---|---|---|
+| A line for big sales | BookMyShow | **Added:** a random draw, an honest place, and it survives a refresh |
+| A limit per person | BookMyShow (4 for Coldplay), District (up to 10 at once) | **Added:** 4 per place in line |
+| Rows, seat names, wheelchair and companion seats | AMC | **Added** |
+| Rupees and Indian time | District, BookMyShow | **Added** |
+| Sign in with a phone number or email | All | Missing. Without it, one person can join the line many times |
+| Tickets checked at the door, not screenshots | BookMyShow | Missing |
+| Passing a ticket to a friend, or official resale | BookMyShow | Missing |
+| Many cities, cinemas, dates and search | All | Missing |
+| Early sale for some card holders | District | Missing |
+| Real payments, such as UPI | All | Missing: the bank is pretend |
+| Food, rewards points, gift cards | AMC, Regal | Missing, and not needed yet |
+| Venues adding their own shows | District | Missing |
+
+## Sources
+
+- [AMC Empire 25 showtimes](https://www.amctheatres.com/movie-theatres/new-york-city/amc-empire-25/showtimes)
+- [Regal Edwards Brea East](https://www.regmovies.com/theatres/regal-edwards-brea-east-1028)
+- [District event page](https://www.district.in/events/unifyd-music-festival-buy-tickets)
+- [Pollstar on the Coldplay sale](https://news.pollstar.com/2024/10/15/its-become-a-joke-coldplay-onsale-exposes-issues-with-indias-ticketing-systems/)
+- [BookMyShow on mobile tickets](https://bookmyshow.freshdesk.com/support/solutions/articles/4000188966-information-on-m-ticket)
