@@ -81,6 +81,7 @@ footer{background:var(--ink);color:var(--white);padding-block:32px}
   <svg id="scene" viewBox="0 0 1200 330" preserveAspectRatio="xMidYMax slice" role="img" aria-label="A band playing on stage in front of a big crowd"></svg>
 </section>
 <section id="tickets"><div class="in">
+  <div id="mine" hidden style="margin-bottom:48px"><h2>Your tickets</h2><div style="max-width:640px;margin-top:20px"></div></div>
   <h2>Pick a show, then your seat</h2>
   <div class="shows" id="shows"></div>
   <div class="buy">
@@ -134,7 +135,7 @@ async function api(path,opt={}){
   const body=r.status===204?null:await r.json().catch(()=>({}));
   return {status:r.status,ok:r.ok,body};
 }
-const names=()=>layouts[show.kind].areas,seatName=s=>s.row+s.number,label=s=>`${names()[s.area][0]}, seat ${seatName(s)}${special[s.access]?` (${special[s.access]})`:''}`;
+const names=()=>layouts[show.kind].areas,seatName=s=>s.row+s.number,labelIn=(kind,s)=>`${layouts[kind].areas[s.area][0]}, seat ${seatName(s)}${special[s.access]?` (${special[s.access]})`:''}`,label=s=>labelIn(show.kind,s);
 const secs=()=>Math.max(0,Math.round((hold.until-Date.now())/1000));
 
 function drawShows(){
@@ -174,8 +175,10 @@ function drawPay(){
   <div class="row"><button class="main" id="pay">Pay</button><button id="drop">Let ${hold.seats.length>1?'them':'it'} go</button><span id="clock" style="align-self:center;font-weight:600"></span></div>`);
   tick();
 }
+const stubs=(of,o)=>o.tickets.map(t=>`<div class="ticket"><div><h3>${esc(of.title)}</h3><p>${esc(of.venue)}</p><p><b>${labelIn(of.kind,t.seat)}</b></p><p>Ticket ${esc(t.code)}</p></div><div aria-hidden="true">${[...t.code].slice(0,8).map(c=>`<i style="flex-grow:${1+parseInt(c,16)%4}"></i>`).join('')}</div></div>`).join('');
 function drawTickets(){
-  $('desk').innerHTML=order.tickets.map(t=>`<div class="ticket"><div><h3>${esc(show.title)}</h3><p>${esc(show.venue)}</p><p><b>${label(t.seat)}</b></p><p>Ticket ${esc(t.code)}</p></div><div aria-hidden="true">${[...t.code].slice(0,8).map(c=>`<i style="flex-grow:${1+parseInt(c,16)%4}"></i>`).join('')}</div></div>`).join('')+`<p>Paid once: <b>${inr(order.total_cents)}</b></p><div class="row"><button id="again">Buy more</button></div>`;
+  drawMine();
+  $('desk').innerHTML=stubs(show,order)+`<p>Paid once: <b>${inr(order.total_cents)}</b></p><div class="row"><button id="again">Buy more</button></div>`;
 }
 // The waiting line. The place is kept in localStorage, so closing the page does not lose it.
 const most=()=>show.has_line?4:6,pickText=()=>show.has_line&&line?.state!=='in'?'This show has a fair waiting line.':`Pick up to ${most()} seats.`;
@@ -183,7 +186,7 @@ const clock=until=>{const s=Math.max(0,Math.ceil((until-Date.now())/1000));retur
 const places=()=>{try{return JSON.parse(localStorage.stagerushLine||'{}')}catch{return {}}};
 const setPlace=token=>{const p=places();if(token)p[show.id]=token;else delete p[show.id];try{localStorage.stagerushLine=JSON.stringify(p)}catch{}};
 let line=null;
-const said={soon:"You're in the draw. Everyone in it has the same chance.",waiting:'The sale is open. Keep this page open and we will let you in.',in:"It's your turn. Pick up to 4 seats.",over:'Your turn has ended.',sold_out:'Every seat is sold.'};
+const said={soon:"You're in the draw. Every place in it has the same chance.",waiting:'The sale is open. Keep this page open and we will let you in.',in:"It's your turn. Pick up to 4 seats.",over:'Your turn has ended.',sold_out:'Every seat is sold.'};
 async function checkLine(){
   const token=places()[show.id],id=show.id;
   if(!show.has_line||!token){line=null;return}
@@ -216,7 +219,7 @@ function tick(){
   if($('turn')&&line)$('turn').textContent=`Your turn: ${clock(line.until)} left`;
 const c=$('clock');if(c)c.textContent=`Held for you: ${clock(hold.until)}`;
 }
-function letGo(){hold=null;order=null;key=null;total=null;picked.clear();keep()}
+function letGo(){hold=null;order=null;key=null;total=null;picked.clear();keep();drawMine()}
 
 async function refresh(){
   const id=show.id,r=await api('/events/'+id);
@@ -249,9 +252,27 @@ async function price(){
   if(r.ok)total=r.body;else if(r.status===410){letGo();tell(r.body.message,true);await refresh()}
   drawDesk();
 }
+// Every purchase is also kept in localStorage from the moment Pay is tapped, because the token in it is
+// the only way back to the ticket. It is dropped only when the shop says for certain nothing was bought.
+const buys=()=>{try{return JSON.parse(localStorage.stagerushBuys||'{}')}catch{return {}}};
+const setBuy=(id,b)=>{const all=buys();if(b)all[id]=b;else delete all[id];try{localStorage.stagerushBuys=JSON.stringify(all)}catch{}drawMine()};
+const answer=(id,r)=>{const b=buys()[id];if(b&&(r.status===200||r.status===202))setBuy(id,{...b,order:r.body});else if([402,404,410].includes(r.status))setBuy(id,null)};
+const sendPay=(id,b)=>api(`/holds/${id}/pay`,{method:'POST',body:{card:b.card,gold:b.gold,code:b.code?'COMET10':null},headers:{'X-Hold-Token':b.token,'Idempotency-Key':b.key}});
+async function settleBuys(all){
+  for(const [id,b] of Object.entries(buys())){
+    if(id===hold?.id||(b.order?.status==='paid'&&!all))continue;
+    const r=b.order?await api('/orders/'+b.order.id,{headers:{'X-Hold-Token':b.token}}):await sendPay(id,b);
+    if(r.body?.status==='failed')setBuy(id,null);else answer(id,r);
+  }
+}
+function drawMine(){
+  const paid=Object.values(buys()).filter(b=>b.order?.status==='paid'&&b.order.id!==order?.id);
+  $('mine').hidden=!paid.length;$('mine').lastElementChild.innerHTML=paid.map(b=>stubs(b.show,b.order)).join('');
+}
 async function pay(){
   key??=crypto.randomUUID();keep();tell('Paying.');
-  const r=await api(`/holds/${hold.id}/pay`,{method:'POST',body:{card,gold,code:code?'COMET10':null},headers:{'Idempotency-Key':key}});
+  const {id,kind,title,venue}=show;setBuy(hold.id,{show:{id,kind,title,venue},token:hold.token,key,card,code,gold});
+  const r=await sendPay(hold.id,{token:hold.token,key,card,code,gold});answer(hold.id,r);
   if(r.status===200||r.status===202){order=r.body;settled()}
   else if(r.status===402){key=null;tell('The bank said no and took nothing. Your seat is still held, so try another card.',true)}
   else if(r.status===410||r.status===404){letGo();tell(r.body.message,true);await refresh();drawDesk()}
@@ -298,7 +319,8 @@ setInterval(async()=>{
   try{
     await checkLine(); // even in a background tab, or the fan would look gone
     if(document.hidden)return;
-    if(order?.status==='pending'){const r=await api('/orders/'+order.id);if(r.ok&&r.body.status!=='pending'){order=r.body;settled()}}await refresh()}catch{}
+    if(order?.status==='pending'){const r=await api('/orders/'+order.id);if(r.ok&&r.body.status!=='pending'){if(r.body.status==='failed')setBuy(hold.id,null);else answer(hold.id,r);order=r.body;settled()}}
+    await settleBuys(false);await refresh()}catch{}
 },2000);
 
 once(async()=>{
@@ -315,6 +337,7 @@ once(async()=>{
   else if(hold)tell('Your seat is still held.');
   if(hold&&!key)await price();
   keep();
+  await settleBuys(true);drawMine();
 });
 }
 </script>

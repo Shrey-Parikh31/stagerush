@@ -73,7 +73,7 @@ def test_a_crowd_coming_back_at_once_never_overfills_the_shop(sale, db):
     fans = [join(sale) for _ in range(20)]
     open_sale(db)
     for _ in range(10):
-        run(db, "UPDATE line_places SET turn_until = NULL, seen_at = now() - interval '1 minute'")
+        run(db, "UPDATE line_places SET turn_until = NULL, seen_at = now() - interval '5 minutes'")
         together(20, lambda i: check(sale, fans[i]))
         assert scalar(db, "SELECT count(*) FROM line_places WHERE turn_until IS NOT NULL") == 2
 
@@ -107,7 +107,7 @@ def test_a_fan_who_drops_off_is_skipped_but_keeps_their_place(sale, db):
         rows = c.execute(text("SELECT token_hash FROM line_places ORDER BY place")).scalars()
         order = {h: i for i, h in enumerate(rows)}
     first, second, third = sorted(fans, key=lambda t: order[sha256(t.encode()).hexdigest()])
-    run(db, "UPDATE line_places SET seen_at = now() - interval '1 minute'")
+    run(db, "UPDATE line_places SET seen_at = now() - interval '5 minutes'")
     assert check(sale, second)["state"] == "in"
     assert check(sale, third)["state"] == "waiting"
     run(db, "UPDATE line_places SET turn_until = now() WHERE turn_until > now()")

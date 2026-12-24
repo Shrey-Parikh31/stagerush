@@ -131,7 +131,7 @@ def create_app(settings: Settings) -> FastAPI:
     refuse(NotFound, 404, "We could not find that.")
     refuse(HoldExpired, 410, "Time ran out, so the seat is free again. Pick a seat to try again.")
     refuse(NotYourTurn, 403, "This show has a waiting line, and it is not your turn.")
-    refuse(TicketLimit, 403, f"Each fan can get {TICKETS_PER_FAN} tickets for this show.")
+    refuse(TicketLimit, 403, f"Each turn is for up to {TICKETS_PER_FAN} tickets.")
     refuse(KeyReused, 422, "That purchase was already sent with different details.")
     refuse(UnknownCode, 422, "That fan code does not exist.")
     refuse(OperationalError, 503, "We cannot reach our database. Please try again shortly.")
