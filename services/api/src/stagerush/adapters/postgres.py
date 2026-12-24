@@ -11,6 +11,7 @@ from stagerush.application.ports import (
     NotFound,
     NotYourTurn,
     SeatsTaken,
+    ShowStarted,
     TicketLimit,
 )
 from stagerush.domain.line import AWAY_SECONDS, TURN_SECONDS, LineStatus
@@ -27,6 +28,7 @@ from stagerush.domain.orders import (
 from stagerush.domain.pricing import Money, Quote
 
 FREE = "(status = 'free' OR (status = 'held' AND held_until <= clock_timestamp()))"
+STARTED = "starts_at <= clock_timestamp() AS started"
 MINE = "hold_id = :hold AND status = 'held'"
 BOUGHT = (
     "SELECT count(*) FROM seats s JOIN holds h ON h.id = s.hold_id WHERE h.fan_id = :fan "
@@ -76,6 +78,11 @@ def _lock_seats(c: Connection, hold_id: UUID) -> None:
 
 def _limit(room: int | None) -> int:
     return TICKETS_PER_FAN if room is None else TICKETS_PER_FAN_WITH_LINE
+
+
+def _lock_fan(c: Connection, fan_id: UUID) -> None:
+    """Makes one fan's tabs and devices take turns, so no ticket limit can be raced."""
+    c.execute(text("SELECT 1 FROM fans WHERE id = :fan FOR NO KEY UPDATE"), {"fan": fan_id})
 
 
 class PostgresStore:
@@ -134,11 +141,13 @@ class PostgresStore:
 
     def _line_event(self, c: Connection, event_id: str) -> Row[Any]:
         event = c.execute(
-            text("SELECT room FROM events WHERE id = :event AND room IS NOT NULL"),
+            text(f"SELECT room, {STARTED} FROM events WHERE id = :event AND room IS NOT NULL"),
             {"event": event_id},
         ).first()
         if event is None:
             raise NotFound
+        if event.started:
+            raise ShowStarted
         return event
 
     def check_line(self, event_id: str, fan_id: UUID) -> LineStatus:
@@ -156,7 +165,8 @@ class PostgresStore:
             raise NotFound
         with self._engine.begin() as c:
             self._let_fans_in(c, event_id)
-        # shortcut: counts the fans ahead on every check, keep a running count past ~10,000 fans.
+        # shortcut: counts the fans ahead on every check, keep a running count past ~100,000 fans
+        # (measured in docs/metrics.md).
         with self._engine.connect() as c:
             r = c.execute(
                 text(
@@ -239,9 +249,15 @@ class PostgresStore:
         """Hold these seats instead of any others this fan is holding for the show."""
         me = {"event": event_id, "fan": fan_id}
         with self._engine.begin() as c:
-            # Locking the fan makes their tabs and devices take turns, so no limit can be raced.
-            c.execute(text("SELECT 1 FROM fans WHERE id = :fan FOR NO KEY UPDATE"), me)
-            room = c.execute(text("SELECT room FROM events WHERE id = :event"), me).scalar()
+            _lock_fan(c, fan_id)
+            event = c.execute(
+                text(f"SELECT room, {STARTED} FROM events WHERE id = :event"), me
+            ).first()
+            if event is None:
+                raise NotFound
+            if event.started:
+                raise ShowStarted
+            room = event.room
             if (
                 room is not None
                 and not c.execute(
@@ -369,6 +385,7 @@ class PostgresStore:
         price: Callable[[Money], Quote],
     ) -> Order:
         with self._engine.begin() as c:
+            _lock_fan(c, fan_id)
             _lock_hold(c, hold_id, fan_id)
             # The same key repeats its own order. Another key joins a live one: one hold, one sale.
             old = c.execute(
@@ -477,7 +494,7 @@ class PostgresStore:
                 text(
                     "SELECT * FROM orders WHERE status = 'pending' "
                     "AND created_at <= clock_timestamp() - make_interval(secs => :age) "
-                    "ORDER BY created_at LIMIT 100"
+                    "ORDER BY random() LIMIT 100"  # so 100 hopeless ones cannot block the rest
                 ),
                 {"age": older_than_seconds},
             ).all()

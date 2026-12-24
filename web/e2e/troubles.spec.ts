@@ -181,3 +181,14 @@ test('a show with nothing left', async ({ page }) => {
   await page.goto('/events/map-maker/seats');
   await expect(page.getByRole('heading', { name: 'No seats left' })).toBeVisible();
 });
+
+test('a show that has started is no longer offered', async ({ page }) => {
+  const shows = await (await page.request.get('/api/events')).json();
+  shows.find((s: { id: string }) => s.id === 'lake-letters').starts_at = new Date(Date.now() - 1000).toISOString();
+  await page.route('**/api/events', (r) => r.fulfill({ json: shows }));
+  await page.goto('/?q=lake');
+  await expect(page.getByRole('heading', { name: 'Nothing matches yet' })).toBeVisible();
+  await page.goto('/events/lake-letters');
+  await expect(page.getByText('This show has already started')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Sale closed' })).toBeDisabled();
+});

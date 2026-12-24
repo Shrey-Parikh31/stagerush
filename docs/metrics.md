@@ -3,6 +3,130 @@
 Every number here came from a command that was run. The fans, the site and the database shared one laptop, so
 these are not production numbers.
 
+## How large a crowd: 2026-12-24, 04:01 to 04:08 EST
+
+**It cannot handle millions of people.** A spare database, `stagerush_load`, was used, never the shop's own. Apple M5, 10 cores, 16 GB. The site ran as 2 processes on port 8020, and k6, the site and the database shared the laptop. Each measurement was done once.
+
+### One "where am I in line?" question, as the line grows
+
+Command, in `services/api`: `uv run python ../../load/long_line.py`. The last person in line asks, one at a time.
+
+```text
+people in line  one check, ms  when all in front left, ms
+         1,000            3.0                         3.1
+        10,000            4.3                         5.8
+       100,000            6.9                        33.7
+     1,000,000           34.8                       395.9
+```
+
+### Questions answered per second
+
+Command, in `load`: `STEPS=... k6 run --quiet --no-color limit.js`. 2,000 signed-in people ask in a random order, 8 seconds per step. Their sessions were added first with:
+
+```sql
+INSERT INTO sessions (token_hash, fan_id, expires_at)
+SELECT encode(sha256(convert_to(phone, 'UTF8')), 'hex'), id, now() + interval '1 day'
+FROM fans WHERE split_part(phone, '-', 2)::int <= 2000;
+```
+
+2,000 in line, started 04:04:39:
+
+```text
+  asked per second    answered per s            failed         middle ms      95 of 100 ms
+               250               250                 0               6.8              12.9
+               500               500                 0               9.8              13.8
+              1000               911                 0             304.7             660.1
+              1500               895                 0             362.5             689.3
+              2000               911                 0             342.7             688.8
+```
+
+1,000,000 in line, started 04:03:57, then again with higher steps at 04:06:23:
+
+```text
+  asked per second    answered per s            failed         middle ms      95 of 100 ms
+                25                25                 0              26.2              42.3
+                50                50                 0              23.4              39.5
+               100               100                 0              24.1              42.7
+               200               200                 0              39.4             102.4
+
+               200               200                 0              39.0              73.4
+               300               273                 0            1047.1            2291.8
+               400               268                 0            1331.8            2396.0
+               600               268                 0            1390.2            2373.6
+```
+
+k6 used at most 400 connections, so above the limit it asks less often instead of piling up. Real crowds would pile up and see errors.
+
+### What that means (worked out, not measured)
+
+A waiting page asks every 2 seconds. 911 a second is therefore about 1,800 people waiting at once, before counting anything else their pages ask for. 20 million people would ask 10,000,000 times a second, about 11,000 times more than this laptop answered. 15 million: about 8,200 times more.
+
+### The buying rush again, after the ticket limit fix: 04:07 EST
+
+`k6 run load/rush.js` with `BASE=http://127.0.0.1:8020`, wait 16 seconds, `python -m stagerush.verify`.
+
+```text
+  █ THRESHOLDS
+
+    checks
+    ✓ 'rate==1' rate=100.00%
+
+    http_req_failed
+    ✓ 'rate==0' rate=0.00%
+
+
+  █ TOTAL RESULTS
+
+    checks_total.......: 194     11.826959/s
+    checks_succeeded...: 100.00% 194 out of 194
+    checks_failed......: 0.00%   0 out of 194
+
+    ✓ both taps got the same order
+    ✓ declined
+
+    CUSTOM
+    fans_told_sold_out.............: 320    19.508386/s
+    fans_with_ticket...............: 180    10.973467/s
+    seconds_from_opening_to_turn...: med=1.008  p(95)=2.34115  max=2.922
+    times_beaten_to_a_seat.........: 10     0.609637/s
+
+    HTTP
+    http_req_duration..............: med=8.52ms p(95)=237.32ms max=454.03ms
+      { expected_response:true }...: med=8.52ms p(95)=237.32ms max=454.03ms
+    http_req_failed................: 0.00%  0 out of 9531
+    http_reqs......................: 9531   581.045091/s
+
+    EXECUTION
+    iteration_duration.............: med=15.36s p(95)=16.16s   max=16.4s
+    iterations.....................: 500    30.481853/s
+    vus............................: 60     min=60        max=500
+    vus_max........................: 500    min=500       max=500
+
+    NETWORK
+    data_received..................: 5.1 MB 313 kB/s
+    data_sent......................: 1.8 MB 110 kB/s
+```
+
+```text
+tickets sold: 180
+paid orders: 180
+money taken by the bank, cents: 1507200
+ok   seats sold twice: 0
+ok   purchases charged twice: 0
+ok   charged but no ticket: 0
+ok   ticket but not charged the right amount: 0
+ok   sold seats without a ticket: 0
+ok   people with more tickets for a show than allowed: 0
+ok   seats sold to someone who was never in line: 0
+ok   payments still waiting: 0
+```
+
+### Worst cases
+
+`uv run pytest --no-cov`: `107 passed`. 39 of them are new, in `tests/test_worst_cases.py`. Run before the fixes, 14 of those failed: 10 showed real problems and 4 were a badly made test, since rewritten. The rewritten random test then passed 15 runs out of 15, each with 4 rounds.
+
+`make e2e` and `BROWSER=safari make e2e`, finished 04:10 EST: `43 passed (28.3s)` and `43 passed (32.6s)`.
+
 ## After the move to React and US shows: 2026-12-24, 03:10 EST
 
 Commands, once: `make reset OPENS_IN=15`, `make rush`, wait 15 seconds, `make verify`. The server code that sells seats did not change, so this checks that nothing broke. It does not compare speed.

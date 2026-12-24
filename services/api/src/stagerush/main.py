@@ -1,14 +1,15 @@
 import asyncio
 import logging
+import pathlib
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager, suppress
 from enum import StrEnum
-from pathlib import Path
 from typing import Annotated, Any
 from uuid import UUID
 
-from fastapi import Cookie, Depends, FastAPI, Header, HTTPException, Request, Response
+from fastapi import Cookie, Depends, FastAPI, Header, HTTPException, Path, Request, Response
 from fastapi.concurrency import run_in_threadpool
+from fastapi.exceptions import RequestValidationError
 from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field, field_validator
@@ -30,6 +31,7 @@ from stagerush.application.ports import (
     NotSignedIn,
     NotYourTurn,
     SeatsTaken,
+    ShowStarted,
     TicketLimit,
     TooManyCodes,
     WrongCode,
@@ -41,7 +43,7 @@ from stagerush.domain.phone import BadPhone
 from stagerush.domain.pricing import UnknownCode
 
 log = logging.getLogger("stagerush")
-STATIC = Path(__file__).parent / "static"
+STATIC = pathlib.Path(__file__).parent / "static"
 COOKIE = "stagerush"
 PAGE_HEADERS = {
     "Cache-Control": "no-cache",
@@ -89,6 +91,7 @@ class SignInIn(PhoneIn):
 
 
 Session = Annotated[str | None, Cookie(alias=COOKIE, max_length=100)]
+ShowId = Annotated[str, Path(pattern="^[a-z0-9-]+$", max_length=100)]
 Key = Annotated[str, Header(alias="Idempotency-Key", min_length=8, max_length=100)]
 
 
@@ -177,6 +180,7 @@ def create_app(settings: Settings) -> FastAPI:
     refuse(NotFound, 404, "We could not find that.")
     refuse(HoldExpired, 410, "Time ran out, so the seat is free again. Pick a seat to try again.")
     refuse(NotYourTurn, 403, "This show has a waiting line, and it is not your turn.")
+    refuse(ShowStarted, 410, "This show has already started, so tickets are no longer sold.")
     refuse(NotSignedIn, 401, "Please sign in first.")
     refuse(BadPhone, 422, "Enter a 10-digit US mobile number, such as (212) 555-0123.")
     refuse(WrongCode, 422, "That code is not right. Check it and try again.")
@@ -191,6 +195,13 @@ def create_app(settings: Settings) -> FastAPI:
     async def seats_taken(_: Request, exc: SeatsTaken) -> JSONResponse:
         nearby = [seat_json(s) for s in exc.nearby]
         return JSONResponse({"message": "Someone got there first.", "nearby": nearby}, 409)
+
+    @app.exception_handler(RequestValidationError)
+    async def nonsense(_: Request, exc: RequestValidationError) -> JSONResponse:
+        # What was sent is not repeated back: some of it cannot be written as JSON.
+        if any(e["loc"][0] == "path" for e in exc.errors()):
+            return JSONResponse({"message": "We could not find that."}, 404)
+        return JSONResponse({"message": "Something in that request is not right."}, 422)
 
     @app.exception_handler(HTTPException)
     async def refused(_: Request, exc: HTTPException) -> JSONResponse:
@@ -280,22 +291,22 @@ def create_app(settings: Settings) -> FastAPI:
         return store.events()
 
     @app.get("/api/events/{event_id}")
-    def event(event_id: str) -> dict[str, Any]:
+    def event(event_id: ShowId) -> dict[str, Any]:
         seats = store.seats(event_id)
         if not seats:
             raise HTTPException(404, "We could not find that.")
         return {"id": event_id, "seats": seats}
 
     @app.post("/api/events/{event_id}/line", status_code=204)
-    def join_line(event_id: str, fan: Me) -> None:
+    def join_line(event_id: ShowId, fan: Me) -> None:
         checkout.join_line(event_id, fan.id)
 
     @app.post("/api/events/{event_id}/line/check", response_model_exclude_none=True)
-    def check_line(event_id: str, fan: Me) -> LineStatus:
+    def check_line(event_id: ShowId, fan: Me) -> LineStatus:
         return store.check_line(event_id, fan.id)
 
     @app.post("/api/events/{event_id}/holds", status_code=201)
-    def hold(event_id: str, body: HoldIn, fan: Me) -> dict[str, Any]:
+    def hold(event_id: ShowId, body: HoldIn, fan: Me) -> dict[str, Any]:
         return hold_json(checkout.hold(event_id, body.seat_ids, fan.id))
 
     @app.get("/api/holds/{hold_id}")

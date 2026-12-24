@@ -26,6 +26,8 @@ District's motion was measured on 2026-12-24: 0.15 seconds for color, 0.2 to mov
 | Food, rewards points, gift cards | AMC, Regal | Missing, and not needed yet |
 | Venues adding their own shows | District | Missing |
 
+The full list of what is left to build, in order, is in [missing.md](missing.md).
+
 ## Sources
 
 - [AMC Empire 25 showtimes](https://www.amctheatres.com/movie-theatres/new-york-city/amc-empire-25/showtimes)

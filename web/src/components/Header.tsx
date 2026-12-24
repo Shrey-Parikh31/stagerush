@@ -3,7 +3,7 @@ import { useLocation, useNavigate } from 'react-router';
 import { api, forgetFan } from '../api';
 import { useOnce } from '../hooks';
 import icon from '../icon.svg';
-import { useMe, useShows } from '../queries';
+import { useMe, useUpcoming } from '../queries';
 import { useVisit } from '../visit';
 import { matches } from '../search';
 import { phoneName, shortDate } from '../words';
@@ -12,7 +12,7 @@ import { photoOf } from './Poster';
 import { toast } from './Toast';
 
 export function Header() {
-  const { pathname, search } = useLocation(), navigate = useNavigate(), shows = useShows();
+  const { pathname, search } = useLocation(), navigate = useNavigate(), shows = useUpcoming();
   const home = pathname === '/', here = new URLSearchParams(home ? search : '');
   const cities = [...new Set(shows.map((s) => s.city))].sort();
 
@@ -49,7 +49,7 @@ export function Header() {
 
 function Search({ home, q, filter }: { home: boolean; q: string; filter: (change: Record<string, string>, typing?: boolean) => void }) {
   const [typed, setTyped] = useState(q), [open, setOpen] = useState(false), box = useRef<HTMLInputElement>(null);
-  const shows = useShows();
+  const shows = useUpcoming();
   useEffect(() => { if (document.activeElement !== box.current) setTyped(q); }, [q, home]);
   // The home page itself filters as you type. Other pages offer the matching shows under the box.
   const found = !home && open && typed.trim() ? matches(shows, typed).slice(0, 5) : [];

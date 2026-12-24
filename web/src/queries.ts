@@ -27,6 +27,9 @@ export const meQuery = {
 };
 // The frame waits for both of these before it opens any page, so pages can count on them.
 export const useShows = () => useQuery(showsQuery).data ?? [];
+export const started = (s: Show) => Date.parse(s.starts_at) <= Date.now();
+/** Shows that can still be bought. Tickets for past shows still need useShows. */
+export const useUpcoming = () => useShows().filter((s) => !started(s));
 export const useMe = () => useQuery(meQuery).data ?? null;
 export const useShow = (id: string | undefined) => useShows().find((s) => s.id === id);
 export const refreshMe = () => queryClient.fetchQuery({ ...meQuery, staleTime: 0 });

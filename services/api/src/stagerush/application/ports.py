@@ -21,6 +21,10 @@ class HoldExpired(Exception):
     pass
 
 
+class ShowStarted(Exception):
+    pass
+
+
 class NotYourTurn(Exception):
     pass
 

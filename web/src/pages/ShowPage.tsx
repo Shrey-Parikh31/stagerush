@@ -3,17 +3,18 @@ import { useParams } from 'react-router';
 import { queryClient } from '../client';
 import { Back, Countdown, Go, Heading, Missing, Title } from '../components/bits';
 import { Poster, Shelf } from '../components/Poster';
-import { seatsQuery, useLine, useMe, useShow, useShows } from '../queries';
+import { seatsQuery, started, useLine, useMe, useShow, useUpcoming } from '../queries';
 import { count, longDate, ticketLimit, usd } from '../words';
 
 export function ShowPage() {
-  const { id = '' } = useParams(), s = useShow(id), shows = useShows(), me = useMe();
+  const { id = '' } = useParams(), s = useShow(id), shows = useUpcoming(), me = useMe();
   const state = useLine(id, me !== null && Boolean(s?.has_line), false).data?.state;
   // Fetched early, so the seat map is ready by the time it is wanted.
   useEffect(() => { queryClient.prefetchQuery(seatsQuery(id)); }, [id]);
   // When another show's card is tapped, that card is the picture that grows, not this one.
   const [left, setLeft] = useState('');
   if (!s) return <Missing />;
+  const over = started(s);
   const words = !s.has_line || state === 'in' ? 'Select seats' : state === 'soon' || state === 'waiting' ? 'See your place in line' : 'Join the waiting line';
   const others = shows.filter((x) => x.id !== id).sort((a, b) => Number(b.kind === s.kind) - Number(a.kind === s.kind)).slice(0, 4);
   return (
@@ -39,9 +40,9 @@ export function ShowPage() {
         </div>
         <aside className="panel">
           <p className="soft">Tickets from</p><p className="from">{usd(s.from_cents)}</p>
-          <p>{s.seats_left ? `${count(s.seats_left, 'seat')} left` : 'Every seat is sold or held'}</p>
+          <p>{over ? 'This show has already started' : s.seats_left ? `${count(s.seats_left, 'seat')} left` : 'Every seat is sold or held'}</p>
           {s.opensAt > Date.now() && <p>Sale opens in <Countdown until={s.opensAt} /></p>}
-          {s.seats_left ? <Go className="button main wide" to={`/events/${id}/seats`}>{words}</Go> : <button className="wide" disabled>Sold out</button>}
+          {s.seats_left && !over ? <Go className="button main wide" to={`/events/${id}/seats`}>{words}</Go> : <button className="wide" disabled>{over ? 'Sale closed' : 'Sold out'}</button>}
         </aside>
       </div>
       <section className="shelf"><div className="shelf-head"><h2>More to see</h2></div><Shelf shows={others} name="more" scroll onTap={() => setLeft(id)} /></section>

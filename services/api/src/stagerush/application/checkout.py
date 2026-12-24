@@ -38,7 +38,10 @@ class Checkout:
     def recover(self, older_than_seconds: int = 10) -> None:
         """Ask the bank again about payments whose answer never arrived."""
         for order in self._store.stuck_orders(older_than_seconds):
-            self._settle(order)
+            try:
+                self._settle(order)
+            except Exception:  # one broken payment must not stop the others
+                log.exception("could not recover order %s", order.id)
 
     def _settle(self, order: Order) -> Order:
         if order.status is not OrderStatus.PENDING:

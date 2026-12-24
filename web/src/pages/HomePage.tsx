@@ -3,14 +3,14 @@ import { useSearchParams } from 'react-router';
 import type { Show } from '../api';
 import { Countdown, Go, Heading, Message, Title } from '../components/bits';
 import { photoOf, Shelf, tapCard } from '../components/Poster';
-import { useShows } from '../queries';
+import { useUpcoming } from '../queries';
 import { matches } from '../search';
 import { longDate } from '../words';
 
 const kinds = { concert: 'Concerts', movie: 'Movies' };
 
 export function HomePage() {
-  const shows = useShows(), [want] = useSearchParams();
+  const shows = useUpcoming(), [want] = useSearchParams();
   const type = want.get('type') as Show['kind'] | null, city = want.get('city'), q = want.get('q');
   if (!shows.length) return <Message title="No shows are on sale yet"><p>Run make reset to add the pretend ones.</p></Message>;
 
