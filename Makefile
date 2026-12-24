@@ -39,7 +39,7 @@ e2e: up site ## a robot customer tries every page
 	$(PSQL) -c "DROP DATABASE IF EXISTS $(E2E_DB) WITH (FORCE)" -c "CREATE DATABASE $(E2E_DB)"
 	$(API) export STAGERUSH_DATABASE_URL="$(dir $(STAGERUSH_DATABASE_URL))$(E2E_DB)" && uv run alembic upgrade head && uv run python -m stagerush.seed --reset --opens-in 3600
 	$(PSQL) -d $(E2E_DB) -c "CREATE TABLE test_seats (id bigint PRIMARY KEY)"
-	cd web && npx playwright install chromium --only-shell && STAGERUSH_DATABASE_URL="$(dir $(STAGERUSH_DATABASE_URL))$(E2E_DB)" npx playwright test
+	cd web && npx playwright install --only-shell $(if $(filter safari,$(BROWSER)),webkit,chromium) && STAGERUSH_DATABASE_URL="$(dir $(STAGERUSH_DATABASE_URL))$(E2E_DB)" npx playwright test
 
 lint:
 	uvx pre-commit@4.7.0 run --all-files

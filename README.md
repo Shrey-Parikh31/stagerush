@@ -27,7 +27,7 @@ Sign in with a made-up US mobile number, such as (212) 555-0123. No text is sent
 
 ## Prove it
 
-`make test` checks the rules and the server. `make e2e` has a robot customer try the pages in a real browser, using its own database.
+`make test` checks the rules and the server. `make e2e` has a robot customer try the pages in a real browser, using its own database. `BROWSER=safari make e2e` repeats it in Safari's engine.
 
 With the site running and [k6](https://k6.io) installed, `make rush` sends 500 pretend fans through the line for 180 seats.
 Wait 15 seconds for lost payments to settle, then `make verify` checks the database for broken promises.

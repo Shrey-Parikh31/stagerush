@@ -67,6 +67,32 @@ test.describe('with a broken connection', () => {
   });
 });
 
+test('Pay never charges a price the button does not show', async ({ page }) => {
+  await signedIn(page);
+  await pick(page, show, 1, 'floor');
+  await holdSeats(page);
+  await page.getByLabel(/Demo Gold card/).check();
+  await expect(pay(page)).toHaveText('Pay $60');
+  await page.route('**/quote?gold=false*', async (r) => { await new Promise((done) => setTimeout(done, 1500)); await r.continue(); });
+  await page.getByLabel(/Demo card ending 4242/).check();
+  await expect(pay(page)).toBeDisabled({ timeout: 1000 });
+  await expect(pay(page)).toHaveText('Pay $65');
+  await pay(page).click();
+  await expect(page.getByText('You paid $65')).toBeVisible();
+});
+
+test('a printed ticket has no menus on it', async ({ page }) => {
+  await signedIn(page);
+  await pick(page, show, 1);
+  await holdSeats(page);
+  await pay(page).click();
+  await expect(page.locator('.ticket')).toBeVisible();
+  await page.emulateMedia({ media: 'print' });
+  await expect(page.locator('.ticket')).toBeVisible();
+  for (const part of ['header', 'footer', '.no-print']) await expect(page.locator(part)).toBeHidden();
+  await page.screenshot({ path: 'test-results/print.png', fullPage: true });
+});
+
 test('tapping Pay twice buys once', async ({ page }) => {
   await signedIn(page);
   await pick(page, show, 1);

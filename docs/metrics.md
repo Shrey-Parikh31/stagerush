@@ -68,10 +68,16 @@ ok   seats sold to someone who was never in line: 0
 ok   payments still waiting: 0
 ```
 
-`make e2e`, 03:12 EST: a robot customer in a real browser, on a computer and phone size.
+`make e2e`, 03:15 EST: a robot customer in a real browser (Chrome's engine), on a computer and phone size.
 
 ```text
-40 passed (29.2s)
+42 passed (26.3s)
+```
+
+`BROWSER=safari make e2e`, 03:16 EST: the same tests in Safari's engine. The first run there found that search suggestions could not be clicked, now fixed.
+
+```text
+42 passed (30.7s)
 ```
 
 `npx vite build` in `web/`: how much code a browser downloads.

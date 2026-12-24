@@ -63,7 +63,8 @@ function Search({ home, q, filter }: { home: boolean; q: string; filter: (change
       <input ref={box} name="q" type="search" placeholder="Search shows, movies and venues" aria-label="Search shows, movies and venues" autoComplete="off"
         value={typed} onChange={(e) => { setTyped(e.target.value); setOpen(true); if (home) filter({ q: e.target.value.trim() }, true); }} />
       {found.length > 0 && (
-        <ul className="found" aria-label="Matching shows">
+        // Safari takes focus from the box before a click lands, which would close this list too early.
+        <ul className="found" aria-label="Matching shows" onMouseDown={(e) => e.preventDefault()}>
           {found.map((s) => (
             <li key={s.id}><Go to={`/events/${s.id}`} onClick={() => { setOpen(false); setTyped(''); }}>
               <img src={photoOf(s)} alt="" /><span><b>{s.title}</b><span>{shortDate(s)}, {s.city}</span></span>

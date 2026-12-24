@@ -28,7 +28,7 @@ export function CheckoutPage() {
   useEffect(() => { here.current = true; return () => { here.current = false; }; }, []);
 
   const lookAgain = () => Promise.all([hold.refetch(), refreshMe().catch(() => {})]);
-  const [price] = useOnce(async (newCode: string | null, newGold: boolean) => {
+  const [price, pricing] = useOnce(async (newCode: string | null, newGold: boolean) => {
     setGold(newGold); // shown at once, and undone if the server says no
     try {
       setTotal(await api<Quote>(`/holds/${id}/quote?gold=${newGold}${newCode ? `&code=${encodeURIComponent(newCode)}` : ''}`));
@@ -117,7 +117,7 @@ export function CheckoutPage() {
             <div className="total"><span>Total</span><span key={sum.total_cents}>{usd(sum.total_cents)}</span></div>
           </div>
           <p className="error" role="alert">{payError}</p>
-          <button className="main wide" id="pay" disabled={paying} onClick={pay}>{paying ? <><i className="spinner" />Paying</> : `Pay ${usd(sum.total_cents)}`}</button>
+          <button className="main wide" id="pay" disabled={paying || pricing /* or it could charge a price it does not show */} onClick={pay}>{paying ? <><i className="spinner" />Paying</> : `Pay ${usd(sum.total_cents)}`}</button>
           <p className="under"><button className="link" id="drop" onClick={drop}>Cancel and release seats</button></p>
         </aside>
       </div>
