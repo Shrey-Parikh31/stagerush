@@ -1,5 +1,5 @@
 /* Everything that moves is here. Times follow what District uses: .15s for color, .2s to move, .3s to open. */
-@media (prefers-reduced-motion: no-preference) {
+@media screen and (prefers-reduced-motion: no-preference) {
   :root { --ease: cubic-bezier(.4, 0, .2, 1); interpolate-size: allow-keywords; }
   button, .button, .seat, .menu a, .found a, .choice, .orders a, header nav a { transition: background-color .15s var(--ease), border-color .15s var(--ease), color .15s var(--ease), opacity .15s var(--ease); }
   .main:active, .button:active { transform: scale(.98); }
