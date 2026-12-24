@@ -3,7 +3,166 @@
 Every number here came from a command that was run. The fans, the site and the database shared one laptop, so
 these are not production numbers.
 
-## With the waiting line: 500 fans, 180 seats: 2026-12-23
+## With accounts: 500 signed-in fans, 180 seats: 2026-12-24, 00:28 EST
+
+Commands, three times: `make reset OPENS_IN=20`, `k6 run --no-color --quiet load/rush.js`, wait 16 seconds, `make verify`.
+Each fan is a separate account that asks for a code and signs in first, which adds two requests each. All join before the sale opens and 40 may shop at once.
+
+| | Run 1 | Run 2 | Run 3 |
+|---|---|---|---|
+| Tickets sold | 180 | 180 | 180 |
+| Fans told "sold out" | 320 | 320 | 320 |
+| Times a fan was beaten to a seat | 10 | 7 | 18 |
+| Failed requests | 0 of 13438 | 0 of 13529 | 0 of 13400 |
+| Middle reply time, ms | 7.3 | 8.14 | 8.55 |
+| 95 of 100 replies within, ms | 211.93 | 203.66 | 249.52 |
+
+The audit printed the same lines after every run:
+
+```text
+tickets sold: 180
+paid orders: 180
+money taken by the bank, cents: 1507200
+ok   seats sold twice: 0
+ok   purchases charged twice: 0
+ok   charged but no ticket: 0
+ok   ticket but not charged the right amount: 0
+ok   sold seats without a ticket: 0
+ok   people with more tickets for a show than allowed: 0
+ok   seats sold to someone who was never in line: 0
+ok   payments still waiting: 0
+```
+
+### With accounts, run 1
+
+```text
+  █ THRESHOLDS
+
+    checks
+    ✓ 'rate==1' rate=100.00%
+
+    http_req_failed
+    ✓ 'rate==0' rate=0.00%
+
+  █ TOTAL RESULTS
+
+    checks_total.......: 197     8.133975/s
+    checks_succeeded...: 100.00% 197 out of 197
+    checks_failed......: 0.00%   0 out of 197
+
+    ✓ both taps got the same order
+    ✓ declined
+
+    CUSTOM
+    fans_told_sold_out.............: 320    13.212549/s
+    fans_with_ticket...............: 180    7.432059/s
+    seconds_from_opening_to_turn...: med=0.996  p(95)=2.2983   max=2.788
+    times_beaten_to_a_seat.........: 10     0.412892/s
+
+    HTTP
+    http_req_duration..............: med=7.3ms  p(95)=211.93ms max=405.41ms
+      { expected_response:true }...: med=7.3ms  p(95)=211.93ms max=405.41ms
+    http_req_failed................: 0.00%  0 out of 13438
+    http_reqs......................: 13438  554.844464/s
+
+    EXECUTION
+    iteration_duration.............: med=23.18s p(95)=23.93s   max=24.21s
+    iterations.....................: 500    20.644607/s
+    vus............................: 22     min=22         max=500
+    vus_max........................: 500    min=500        max=500
+
+    NETWORK
+    data_received..................: 5.8 MB 239 kB/s
+    data_sent......................: 2.5 MB 105 kB/s
+```
+
+### With accounts, run 2
+
+```text
+  █ THRESHOLDS
+
+    checks
+    ✓ 'rate==1' rate=100.00%
+
+    http_req_failed
+    ✓ 'rate==0' rate=0.00%
+
+  █ TOTAL RESULTS
+
+    checks_total.......: 200     8.173154/s
+    checks_succeeded...: 100.00% 200 out of 200
+    checks_failed......: 0.00%   0 out of 200
+
+    ✓ both taps got the same order
+    ✓ declined
+
+    CUSTOM
+    fans_told_sold_out.............: 320    13.077047/s
+    fans_with_ticket...............: 180    7.355839/s
+    seconds_from_opening_to_turn...: med=0.9945 p(95)=2.33505  max=3.283
+    times_beaten_to_a_seat.........: 7      0.28606/s
+
+    HTTP
+    http_req_duration..............: med=8.14ms p(95)=203.66ms max=489.52ms
+      { expected_response:true }...: med=8.14ms p(95)=203.66ms max=489.52ms
+    http_req_failed................: 0.00%  0 out of 13529
+    http_reqs......................: 13529  552.873013/s
+
+    EXECUTION
+    iteration_duration.............: med=23.49s p(95)=24.24s   max=24.46s
+    iterations.....................: 500    20.432885/s
+    vus............................: 83     min=83         max=500
+    vus_max........................: 500    min=500        max=500
+
+    NETWORK
+    data_received..................: 5.7 MB 235 kB/s
+    data_sent......................: 2.6 MB 104 kB/s
+```
+
+### With accounts, run 3
+
+```text
+  █ THRESHOLDS
+
+    checks
+    ✓ 'rate==1' rate=100.00%
+
+    http_req_failed
+    ✓ 'rate==0' rate=0.00%
+
+  █ TOTAL RESULTS
+
+    checks_total.......: 198     8.135919/s
+    checks_succeeded...: 100.00% 198 out of 198
+    checks_failed......: 0.00%   0 out of 198
+
+    ✓ both taps got the same order
+    ✓ declined
+
+    CUSTOM
+    fans_told_sold_out.............: 320    13.148961/s
+    fans_with_ticket...............: 180    7.39629/s
+    seconds_from_opening_to_turn...: med=1.079  p(95)=2.26935  max=3.127
+    times_beaten_to_a_seat.........: 18     0.739629/s
+
+    HTTP
+    http_req_duration..............: med=8.55ms p(95)=249.52ms max=503.03ms
+      { expected_response:true }...: med=8.55ms p(95)=249.52ms max=503.03ms
+    http_req_failed................: 0.00%  0 out of 13400
+    http_reqs......................: 13400  550.612733/s
+
+    EXECUTION
+    iteration_duration.............: med=23.3s  p(95)=24.1s    max=24.33s
+    iterations.....................: 500    20.545251/s
+    vus............................: 48     min=48         max=500
+    vus_max........................: 500    min=500        max=500
+
+    NETWORK
+    data_received..................: 5.9 MB 243 kB/s
+    data_sent......................: 2.5 MB 104 kB/s
+```
+
+## With the waiting line, before accounts: 500 fans, 180 seats: 2026-12-23
 
 Commands: `make reset OPENS_IN=20` (8 for runs 2 to 4), `k6 run --quiet load/rush.js`, `make verify`.
 All 500 fans join before the sale opens. 40 may shop at once. The audit passed after all four runs; run 4 is shown. Run 4 is the current code: before it, the time after which a silent fan is skipped went from 15 to 90 seconds.

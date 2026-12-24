@@ -2,18 +2,23 @@
 
 Looked at on 2026-12-23, without buying, signing in or holding seats.
 Seen directly: AMC (showtimes and seat map), Regal (showtimes only: a "verify you are human" check came before its seat map), District (event page and ticket picker).
-BookMyShow was not opened. Its rows come from its help pages and news reports.
+BookMyShow was not opened that day. Its rows come from its help pages and news reports.
+
+Looked at again on 2026-12-24 for their design only: District (home and event page), SeatGeek, TickPick and BookMyShow Mumbai (home pages). Ticketmaster and Vivid Seats were not opened.
+What they share, and StageRush now follows: a plain frame with one brand colour, posters doing the talking, search, city and sign-in along the top, and a separate page for each step.
 
 | What they have | Where | StageRush |
 |---|---|---|
 | A line for big sales | BookMyShow | **Added:** a random draw, an honest place, and it survives a refresh |
-| A limit per person | BookMyShow (4 for Coldplay), District (up to 10 at once) | **Added:** 4 per place in line |
+| A limit per person | BookMyShow (4 for Coldplay), District (up to 10 at once) | **Added:** 4 per account for a show with a line, 6 without |
 | Rows, seat names, wheelchair and companion seats | AMC | **Added** |
-| Rupees and Indian time | District, BookMyShow | **Added** |
-| Accounts with sign-in | AMC, Regal, District, BookMyShow | Missing. Without it, one person can join the line many times |
+| Local prices | All | US dollars since 2026-12-24, because it is being shown in the US first. India needs rupees again |
+| Accounts with sign-in | AMC, Regal, District, BookMyShow | **Added:** a phone number and a code. The text message itself is pretend |
+| Search, and picking a city | District, BookMyShow | **Added** |
 | Tickets checked at the door, not screenshots | BookMyShow | Missing |
+| Refunds and cancelled shows | Not checked | Missing |
 | Passing a ticket to a friend, or official resale | BookMyShow | Missing |
-| Many places, dates and search | AMC, Regal, District | Missing |
+| Many dates and times for one show | AMC, Regal, District | Missing |
 | Early sale for some card holders | District | Missing |
 | Real payments | Every site sells for real; I did not go as far as any checkout, so which kinds is not checked | Missing: the bank is pretend |
 | Food, rewards points, gift cards | AMC, Regal | Missing, and not needed yet |
