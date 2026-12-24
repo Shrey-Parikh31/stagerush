@@ -6,10 +6,10 @@ from sqlalchemy import text
 from test_checkout import scalar, together
 
 from stagerush.config import Settings
-from stagerush.domain.phone import BadPhone, india_mobile
+from stagerush.domain.phone import BadPhone, mobile
 from stagerush.main import create_app
 
-PHONE = "9876543210"
+PHONE = "2125550123"
 
 
 def ask(client, phone=PHONE):
@@ -38,19 +38,27 @@ def later(db, wait):
 
 @pytest.mark.parametrize(
     "typed",
-    ["9876543210", "+91 98765 43210", "098765-43210", "919876543210", " (98765) 43210 "],
+    ["2125550123", "+1 212 555 0123", "212-555-0123", "12125550123", " (212) 555-0123 "],
 )
 def test_every_way_of_typing_a_number_is_one_account(typed):
-    assert india_mobile(typed) == "+919876543210"
+    assert mobile(typed) == "+12125550123"
+
+
+def test_an_indian_number_works_with_its_country_code():
+    assert mobile("+91 98765 43210") == "+919876543210"
+    assert mobile("9876543210") == "+19876543210"
 
 
 @pytest.mark.parametrize(
     "typed",
-    ["", "12345", "5876543210", "98765432101", "+1 555 123 4567", "98765abcde", "९८७६५४३२१०"],
+    [
+        *["", "12345", "1125550123", "2121550123", "21255501234", "212555abcd", "+44 20 7946 0123"],
+        *["+91 58765 43210", "०१२५५५०१२३"],
+    ],
 )
 def test_other_numbers_are_refused(client, typed):
     with pytest.raises(BadPhone):
-        india_mobile(typed)
+        mobile(typed)
     assert ask(client, typed).status_code == 422
 
 
@@ -62,7 +70,7 @@ def test_signing_in_and_out(client):
     assert "httponly" in cookie
     assert "samesite=lax" in cookie
     old = client.cookies["stagerush"]
-    assert client.get("/api/me").json() == {"phone": "+919876543210", "holds": [], "lines": []}
+    assert client.get("/api/me").json() == {"phone": "+12125550123", "holds": [], "lines": []}
     assert client.post("/api/sign-out").status_code == 204
     assert client.get("/api/me").json() is None
     # The copy of the cookie is dead too, not only forgotten by this browser.

@@ -52,12 +52,12 @@ def test_nobody_buys_before_it_opens_or_without_a_turn(crowd, db, new_fan):
 
 def test_being_early_or_fast_does_not_decide_the_order(crowd, db, new_fan):
     fans = crowd(30)
-    drawn = [places(db)["+91" + f.phone] for f in fans]
+    drawn = [places(db)["+1" + f.phone] for f in fans]
     open_sale(db)
     late = new_fan().join()
     assert late.check()["ahead"] >= 28
     assert drawn != sorted(drawn)
-    assert max(drawn) < 1 < places(db)["+91" + late.phone]
+    assert max(drawn) < 1 < places(db)["+1" + late.phone]
 
 
 def test_joining_again_never_gives_a_new_draw(crowd, db):
@@ -74,14 +74,14 @@ def test_a_second_turn_starts_at_the_back_and_stops_at_four_tickets(crowd, db):
     run(
         db,
         "UPDATE line_places l SET place = 0 FROM fans f WHERE f.id = l.fan_id AND f.phone = :p",
-        p="+91" + fan.phone,
+        p="+1" + fan.phone,
     )
     open_sale(db)
     assert fan.check() == {"state": "in", "seconds": 300, "can_buy": 4}
     assert fan.pay(fan.hold(1, 2, 3).json()).status_code == 200
     assert fan.check() == {"state": "over", "can_buy": 1}
     fan.join()
-    assert max(places(db), key=places(db).get) == "+91" + fan.phone
+    assert max(places(db), key=places(db).get) == "+1" + fan.phone
     run(db, "UPDATE events SET room = 10")
     assert fan in inside([*others, fan])
     assert fan.hold(4, 5).status_code == 403
@@ -124,7 +124,7 @@ def test_a_fan_who_drops_off_is_skipped_but_keeps_their_place(crowd, db):
     run(db, "UPDATE events SET room = 1")
     open_sale(db)
     order = places(db)
-    first, second, third = sorted(fans, key=lambda f: order["+91" + f.phone])
+    first, second, third = sorted(fans, key=lambda f: order["+1" + f.phone])
     run(db, "UPDATE line_places SET seen_at = now() - interval '5 minutes'")
     assert second.check()["state"] == "in"
     assert third.check()["state"] == "waiting"

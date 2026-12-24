@@ -25,7 +25,7 @@ export default function () {
   sleep(Math.random());
   // Each fan is a separate account. Their sign-in cookie is kept by k6 and sent from here on.
   const json = { 'Content-Type': 'application/json' };
-  const phone = `9${String(__VU).padStart(9, '0')}`;
+  const phone = String(2125550000 + __VU);
   const code = note('code', http.post(`${BASE}/api/sign-in/code`, JSON.stringify({ phone }), { headers: json })).json('demo_code');
   note('sign in', http.post(`${BASE}/api/sign-in`, JSON.stringify({ phone, code }), { headers: json }));
   note('join', http.post(`${SHOW}/line`));

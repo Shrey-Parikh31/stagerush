@@ -178,7 +178,7 @@ def create_app(settings: Settings) -> FastAPI:
     refuse(HoldExpired, 410, "Time ran out, so the seat is free again. Pick a seat to try again.")
     refuse(NotYourTurn, 403, "This show has a waiting line, and it is not your turn.")
     refuse(NotSignedIn, 401, "Please sign in first.")
-    refuse(BadPhone, 422, "Enter a 10-digit Indian mobile number.")
+    refuse(BadPhone, 422, "Enter a 10-digit US mobile number, such as (212) 555-0123.")
     refuse(WrongCode, 422, "That code is not right. Check it and try again.")
     refuse(CodeExpired, 410, "That code no longer works. Ask for a new one.")
     refuse(TooManyCodes, 429, "Too many codes for this number. Wait a little, then try again.")

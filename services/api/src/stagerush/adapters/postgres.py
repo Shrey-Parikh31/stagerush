@@ -87,7 +87,7 @@ class PostgresStore:
             rows = c.execute(
                 text(
                     "SELECT e.id, e.kind, e.title, e.venue, e.city, e.details, e.about, "
-                    "e.starts_at, e.room IS NOT NULL AS has_line, "
+                    "e.starts_at, e.timezone, e.room IS NOT NULL AS has_line, "
                     "ceil(extract(epoch FROM e.on_sale_at - clock_timestamp()))::int AS opens_in, "
                     f"count(*) FILTER (WHERE {FREE}) AS seats_left, "
                     "min(s.price_cents) AS from_cents "

@@ -176,7 +176,7 @@ def test_strangers_cannot_see_or_touch_your_hold_or_ticket(client, new_fan):
 
 
 def test_tickets_follow_the_person_to_another_device(db, new_fan):
-    phone = "9876543210"
+    phone = "2125550123"
     order = new_fan(phone)
     order = order.pay(order.hold(1).json()).json()
     with db.begin() as c:

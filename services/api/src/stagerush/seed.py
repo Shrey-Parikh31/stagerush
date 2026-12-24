@@ -37,20 +37,26 @@ class Show:
     venue: str
     city: str
     days: int  # from today
-    hour: int
+    hour: int  # on that city's clock
     details: str
     about: str
     areas: list[Area]
     room: int | None = None  # shoppers at a time. None means no waiting line.
 
 
+ZONES = {
+    "New York": "America/New_York",
+    "Chicago": "America/Chicago",
+    "Austin": "America/Chicago",
+    "Los Angeles": "America/Los_Angeles",
+}
 SHOWS = [
     Show(
         "paper-comets",
         "concert",
         "Paper Comets",
         "Harbor Hall",
-        "Mumbai",
+        "New York",
         7,
         19,
         "Indie rock, 2 hr, ages 16 and up",
@@ -60,36 +66,36 @@ SHOWS = [
         room=40,
     ),
     Show(
-        "monsoon-letters",
+        "lake-letters",
         "concert",
-        "The Monsoon Letters",
-        "Rangoli Auditorium",
-        "Pune",
+        "The Lake Letters",
+        "Lakeline Theater",
+        "Chicago",
         12,
         20,
         "Indie folk, 1 hr 45 min, all ages",
-        "Two voices, a harmonium and a string trio. A quiet, seated evening of songs written "
-        "during one long wet July.",
+        "Two voices, a pump organ and a string trio. A quiet, seated evening of songs written "
+        "during one long winter by the water.",
         hall(55, 40, 25),
     ),
     Show(
-        "kachcha-road",
+        "gravel-sunday",
         "concert",
-        "Kachcha Road",
-        "Lakeside Amphitheatre",
-        "Bengaluru",
+        "Gravel Sunday",
+        "Caliche Amphitheater",
+        "Austin",
         19,
         18,
-        "Folk rock, 2 hr 30 min, all ages",
-        "Dholak, slide guitar and road songs, played as the sun goes down over the lake.",
+        "Country rock, 2 hr 30 min, all ages",
+        "Pedal steel, slide guitar and road songs, played as the sun goes down over the hills.",
         hall(65, 45, 29),
     ),
     Show(
-        "night-bus",
+        "midnight-freeway",
         "concert",
-        "Night Bus Orchestra",
-        "Old Mill Courtyard",
-        "Delhi",
+        "Midnight Freeway",
+        "Palm Court Theater",
+        "Los Angeles",
         26,
         20,
         "Electronic, 2 hr, ages 18 and up",
@@ -101,22 +107,22 @@ SHOWS = [
         "movie",
         "The Moon Heist",
         "Lantern Cinema, screen 2",
-        "Pune",
+        "Chicago",
         2,
         19,
-        "English, thriller, 2 hr 8 min, UA 13+",
+        "Thriller, 2 hr 8 min, ages 13 and up",
         "Four retired engineers plan the one robbery nobody can chase them for.",
         screen(9, 16, 13),
     ),
     Show(
-        "aakhri-local",
+        "last-local",
         "movie",
-        "Aakhri Local",
-        "Regent Talkies, screen 1",
-        "Mumbai",
+        "The Last Local",
+        "Tenpenny Cinema, screen 1",
+        "New York",
         1,
         21,
-        "Hindi, mystery, 1 hr 52 min, UA 16+",
+        "Mystery, 1 hr 52 min, ages 16 and up",
         "The last train of the night leaves on time. One passenger is missing by the next stop.",
         screen(10, 17, 14),
     ),
@@ -124,12 +130,12 @@ SHOWS = [
         "salt-road",
         "movie",
         "Salt Road",
-        "Regent Talkies, screen 3",
-        "Mumbai",
+        "Marigold Cinema, screen 3",
+        "Los Angeles",
         3,
         17,
-        "Gujarati with subtitles, drama, 2 hr 15 min, U",
-        "A truck driver and his daughter cross the white desert with a load they were told not "
+        "Drama, 2 hr 15 min, all ages, English and Spanish with subtitles",
+        "A truck driver and his daughter cross the salt flats with a load they were told not "
         "to open.",
         screen(9, 15, 12),
     ),
@@ -138,10 +144,10 @@ SHOWS = [
         "movie",
         "The Map Maker",
         "Orbit Cinema, screen 5",
-        "Bengaluru",
+        "Austin",
         4,
         18,
-        "English, adventure, 1 hr 58 min, U",
+        "Adventure, 1 hr 58 min, all ages",
         "An island appears on an old survey and nowhere else. Someone has to go and look.",
         screen(10, 16, 13),
     ),
@@ -165,15 +171,15 @@ def main() -> None:
         for show in SHOWS:
             c.execute(
                 text(
-                    "INSERT INTO events (id, kind, title, venue, city, details, about, starts_at, "
-                    "room, on_sale_at) "
-                    "VALUES (:id, :kind, :title, :venue, :city, :details, :about, "
-                    "(date_trunc('day', now() AT TIME ZONE 'Asia/Kolkata') "
-                    "+ make_interval(days => :days, hours => :hour)) AT TIME ZONE 'Asia/Kolkata', "
+                    "INSERT INTO events (id, kind, title, venue, city, details, about, timezone, "
+                    "starts_at, room, on_sale_at) "
+                    "VALUES (:id, :kind, :title, :venue, :city, :details, :about, :zone, "
+                    "(date_trunc('day', now() AT TIME ZONE :zone) "
+                    "+ make_interval(days => :days, hours => :hour)) AT TIME ZONE :zone, "
                     ":room, CASE WHEN CAST(:room AS int) IS NOT NULL "
                     "THEN clock_timestamp() + make_interval(secs => :opens) END)"
                 ),
-                {**vars(show), "opens": args.opens_in},
+                {**vars(show), "zone": ZONES[show.city], "opens": args.opens_in},
             )
             above = 0
             for area, rows, across, price in show.areas:
