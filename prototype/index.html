@@ -1,0 +1,238 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>StageRush</title>
+<meta name="claude:search" content="A clickable prototype of a concert ticket shop. Visitors pick an area and a seat, apply a fan code or card perk, pay with a pretend card and get a ticket. They then compare an ordinary ticket shop with StageRush under three problems, using illustrated fans in seats, and approve a fix suggested by an AI detective. Bright gig poster look in cobalt, pink and yellow.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=Figtree:wght@400;600;700&display=swap">
+<style>
+:root{color-scheme:light;--ink:#2b0d33;--blue:#2f3fe0;--pink:#ffb3d0;--yellow:#ffdd33;--red:#c4162a;--white:#fff}
+*{box-sizing:border-box;min-width:0}
+html{scroll-behavior:smooth;scroll-padding-top:60px}
+body{margin:0;background:var(--blue);color:var(--ink);font:17px/1.55 Figtree,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Dela Gothic One",Figtree,sans-serif;font-weight:400;line-height:1.1;margin:0;text-wrap:balance}
+h1{font-size:clamp(36px,5.2vw,60px)}h2{font-size:clamp(28px,3.6vw,44px)}h3{font-size:22px}
+p{margin:0;max-width:62ch}svg{display:block;width:100%}
+.in{max-width:1240px;margin:auto;padding-inline:clamp(16px,4vw,48px)}
+button,.go{font:700 17px/1.2 Figtree,sans-serif;min-height:48px;padding:12px 20px;border:2px solid var(--ink);border-radius:10px;background:var(--white);color:var(--ink);cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;justify-content:center}
+button:hover,.go:hover{background:#ffeef5}
+.go,.main{background:var(--yellow)}.go:hover,.main:hover{background:#ffe974}
+[aria-pressed=true]{background:var(--ink);color:var(--white)}[aria-pressed=true]:hover{background:var(--ink)}
+:focus-visible{outline:4px solid var(--yellow);outline-offset:2px;box-shadow:0 0 0 2px var(--ink)}
+details{margin-top:14px}summary{cursor:pointer;font-weight:700;padding:10px 0}
+
+header{background:var(--ink);color:var(--white);position:sticky;top:0;z-index:5}
+header .in{display:flex;align-items:center;justify-content:space-between;gap:16px;min-height:60px}
+.logo{font:400 21px "Dela Gothic One",sans-serif;color:var(--yellow);text-decoration:none}
+nav{display:flex;gap:clamp(12px,3vw,28px)}nav a{color:inherit;font-weight:600;text-decoration:none;padding:12px 0}nav a:hover{text-decoration:underline}
+
+#hero{color:var(--white);position:relative;overflow:hidden}
+#hero .in{padding-top:clamp(28px,5vw,60px);position:relative;z-index:1}
+#hero p{font-size:19px;margin:18px 0 24px;max-width:46ch}
+#hero h1{max-width:13ch}
+.comet{position:absolute;right:max(3vw,calc(50vw - 600px));top:4%;width:min(46vw,560px)}
+#scene{height:clamp(230px,32vw,390px);margin-top:-6px}
+
+#tickets{background:var(--white);padding-block:clamp(48px,7vw,88px)}
+.buy{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,400px),1fr));gap:clamp(24px,4vw,56px);margin-top:28px;align-items:center}
+.area{cursor:pointer}.area path{fill:var(--pink);stroke:var(--ink);stroke-width:3}.area:hover path{fill:#ffcbdf}
+.area.on path{fill:var(--yellow)}.area:focus-visible{outline:none}.area:focus-visible path{stroke:var(--blue);stroke-width:8}
+.seats{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px;margin:16px 0}
+.seats button{padding:4px 2px 6px;flex-direction:column;font-size:15px;border-color:transparent;background:none}
+.seats button:hover{background:#ffeef5}.seats .mine{background:var(--yellow);border-color:var(--ink)}
+.row{display:flex;flex-wrap:wrap;gap:10px;margin-top:14px}
+#say{font-weight:600;min-height:52px}
+.total{display:flex;justify-content:space-between;align-items:baseline;border-top:2px solid var(--ink);margin-top:18px;padding-top:12px}
+.total b{font:400 32px "Dela Gothic One",sans-serif}
+.ticket{background:var(--pink);border-radius:16px;display:grid;grid-template-columns:minmax(0,1fr) 92px;position:relative;margin:4px 0 18px}
+.ticket>div{padding:24px}.ticket>div:last-child{border-left:3px dashed var(--ink);padding:20px 18px;display:flex;gap:4px}
+.ticket i{flex:1;background:var(--ink)}.ticket p{margin-top:8px}
+
+#test{background:var(--pink);padding-block:clamp(48px,7vw,88px)}
+#test .row{margin:24px 0}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:20px}
+.hall{border-radius:16px;padding:clamp(14px,2vw,24px);background:var(--white)}
+.hall.bad{background:#e9c1d3}
+.hall .top{display:flex;justify-content:space-between;align-items:baseline;gap:12px;margin-bottom:10px}
+.score{font-weight:700;font-size:19px;white-space:nowrap}
+.hall p{margin-top:12px;min-height:54px}
+.play .fan{animation:pop .35s both}.play .bub{animation:pop .3s 1.5s both}
+.fan,.bub{transform-box:fill-box;transform-origin:50% 100%}
+@keyframes pop{from{transform:scale(0)}70%{transform:scale(1.12)}}
+
+#detective{background:var(--blue);color:var(--white);padding-block:clamp(48px,7vw,88px)}
+.case{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,8fr);gap:clamp(20px,5vw,72px);align-items:center;margin-top:28px}
+.case ol{list-style:none;margin:0;padding:0;display:grid;gap:12px}
+.case li{background:var(--white);color:var(--ink);border-radius:4px 16px 16px 16px;padding:14px 18px}
+.case li b{display:block}.case li.alarm{background:var(--yellow)}
+#fixed{font-weight:600;margin-top:14px;min-height:54px}
+footer{background:var(--ink);color:var(--white);padding-block:32px}
+@media(max-width:700px){.case{grid-template-columns:1fr}.case>svg{max-width:220px}.comet{width:62vw;top:-3%;right:-20vw;opacity:.9}.logo{font-size:18px}nav a{font-size:15px}#hero .in{padding-top:72px}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;scroll-behavior:auto!important}}
+</style>
+</head>
+<body>
+<header><div class="in"><a class="logo" href="#hero">StageRush</a><nav aria-label="Page"><a href="#tickets">Tickets</a><a href="#test">Break it</a><a href="#detective">Detective</a></nav></div></header>
+
+<main>
+<section id="hero">
+  <svg class="comet" viewBox="0 0 560 300" aria-hidden="true">
+    <path d="M400 118 L10 10 L330 175Z" fill="#ffb3d0"/><path d="M420 200 L60 120 L350 235Z" fill="#ff7fb0"/><path d="M400 90 L190 20 L340 130Z" fill="#fff"/>
+    <circle cx="430" cy="170" r="104" fill="#ffdd33"/><circle cx="398" cy="146" r="15" fill="#f2c200"/><circle cx="462" cy="205" r="23" fill="#f2c200"/><circle cx="470" cy="128" r="9" fill="#f2c200"/>
+  </svg>
+  <div class="in">
+    <h1>Paper Comets live at Harbor Hall</h1>
+    <p>Everyone wants a ticket at the same second. StageRush is the ticket shop that stays fair when that happens.</p>
+    <a class="go" href="#tickets">Get my ticket</a>
+  </div>
+  <svg id="scene" viewBox="0 0 1200 330" preserveAspectRatio="xMidYMax slice" role="img" aria-label="A band playing on stage in front of a big crowd"></svg>
+</section>
+
+<section id="tickets"><div class="in">
+  <h2>Choose where you want to be</h2>
+  <div class="buy">
+    <svg id="map" viewBox="0 0 520 384" role="group" aria-label="Harbor Hall areas"></svg>
+    <div id="desk"></div>
+  </div>
+</div></section>
+
+<section id="test"><div class="in">
+  <h2>Same fans, same problem, two ticket shops</h2>
+  <p style="margin-top:14px">Choose something that goes wrong on a big sale day and see who ends up happy.</p>
+  <div class="row" id="picks"></div>
+  <div class="two">
+    <div class="hall bad"><div class="top"><h3>Ordinary shop</h3><span class="score" id="s0"></span></div><svg id="h0" viewBox="0 0 520 372" role="img"></svg><p id="t0"></p></div>
+    <div class="hall"><div class="top"><h3>StageRush</h3><span class="score" id="s1"></span></div><svg id="h1" viewBox="0 0 520 372" role="img"></svg><p id="t1"></p></div>
+  </div>
+  <p id="live" aria-live="polite" style="position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)"></p>
+  <details><summary>How it works, for engineers</summary><p id="eng"></p></details>
+</div></section>
+
+<section id="detective"><div class="in">
+  <h2>When something breaks, a detective is already on it</h2>
+  <div class="case">
+    <svg viewBox="0 0 300 330" role="img" aria-label="A detective in a hat holding a magnifying glass">
+      <path d="M40 330 Q44 205 150 205 Q256 205 260 330Z" fill="#ffb3d0"/><path d="M112 208 L150 262 L188 208 L176 330 L124 330Z" fill="#fff"/><path d="M143 240 h14 l8 62 -15 16 -15 -16Z" fill="#c4162a"/>
+      <circle cx="150" cy="140" r="66" fill="#c98058"/><path d="M50 112 Q150 72 250 112 Q150 134 50 112Z" fill="#2b0d33"/><path d="M88 102 Q92 28 150 34 Q208 28 212 102 Q150 88 88 102Z" fill="#2b0d33"/><path d="M89 88 Q150 70 211 88 L212 102 Q150 86 88 102Z" fill="#ffdd33"/>
+      <circle cx="126" cy="146" r="6" fill="#2b0d33"/><path d="M128 176 q22 16 42 -2" fill="none" stroke="#2b0d33" stroke-width="6" stroke-linecap="round"/>
+      <path d="M214 180 L250 262" stroke="#2b0d33" stroke-width="16" stroke-linecap="round"/><circle cx="186" cy="146" r="38" fill="#dff3ff" stroke="#2b0d33" stroke-width="10"/><circle cx="184" cy="147" r="13" fill="#2b0d33"/><circle cx="252" cy="262" r="19" fill="#c98058"/>
+    </svg>
+    <div>
+      <ol>
+        <li class="alarm"><b>The alarm</b>Fans are pressing Pay and nothing happens.</li>
+        <li><b>What I checked</b>Our site is fine. The database is fine. The bank stopped answering us a minute ago.</li>
+        <li><b>What I think happened</b>The bank is having trouble, not us. Our repair book covers this on page 5.</li>
+        <li><b>What I suggest</b>Stop charging cards for now, keep every fan's seat, and try again when the bank is back.</li>
+      </ol>
+      <div class="row"><button class="go" id="approve">Approve the fix</button></div>
+      <p id="fixed" aria-live="polite">The detective only suggests. A person decides.</p>
+      <details><summary>How it works, for engineers</summary><p>An alert calls the agent. Claude queries metrics in Prometheus and logs in Loki, checks recent deploys, searches the runbooks with pgvector, then writes a diagnosis with its evidence. It has no permission to change anything itself.</p></details>
+    </div>
+  </div>
+</div></section>
+</main>
+<footer><div class="in"><p>This is a design prototype. The band, venue, fans and results are made up, and nothing here can be bought.</p></div></footer>
+
+<script>
+{
+const $=i=>document.getElementById(i),usd=c=>'$'+(c/100).toFixed(2);
+const skin=['#8d5535','#f0c09a','#c98058','#5f3823','#e3a57c'],hair=['#2b0d33','#6b2c14','#2b0d33','#f2c200','#c4162a','#2b0d33'],shirt=['#2f3fe0','#ff7fb0','#ffdd33','#1c8c7c','#f26a2e'];
+const face={happy:'M-6 6 q6 7 12 0',sad:'M-6 11 q6 -7 12 0'};
+const fan=(i,mood='happy')=>`<path d="M-24 46 Q-24 16 0 16 Q24 16 24 46Z" fill="${shirt[i%5]}"/><circle r="17" fill="${skin[i%5]}"/><path d="M-18 -1 A18 18 0 0 1 18 -1 Q8 -11 -2 -8 Q-12 -6 -18 -1Z" fill="${hair[i%6]}"/>${i%3==1?`<path d="M-18 -2 q-5 14 0 22 l5 -3 V-2Z M18 -2 q5 14 0 22 l-5 -3 V-2Z" fill="${hair[i%6]}"/>`:''}<circle cx="-6" cy="1" r="2.2" fill="#2b0d33"/><circle cx="6" cy="1" r="2.2" fill="#2b0d33"/>${mood=='sad'?'<path d="M-11 -7 l8 4 M11 -7 l-8 4" stroke="#2b0d33" stroke-width="2.4"/>':''}<path d="${face[mood]}" fill="none" stroke="#2b0d33" stroke-width="2.6" stroke-linecap="round"/>`;
+const back='<rect x="-33" y="-10" width="66" height="58" rx="13" fill="#7a1f4b"/>',front='<rect x="-39" y="38" width="78" height="17" rx="8" fill="#5b1238"/>';
+
+// Hero scene
+const arm=(x,y,r,c)=>`<path d="M${x-r} ${y+r*1.5} L${x-r*1.5} ${y-r*1.7} M${x+r} ${y+r*1.5} L${x+r*1.6} ${y-r*1.5}" stroke="${c}" stroke-width="${r*.6}" stroke-linecap="round"/>`;
+const rowOf=(n,y,r,cols)=>Array.from({length:n},(_,i)=>{const x=(i+.5)*1200/n+(i*37%11-5),yy=y+(i*53%17-8),c=cols[i*7%cols.length];return (i%4==1?arm(x,yy,r,c):'')+`<circle cx="${x}" cy="${yy}" r="${r}" fill="${c}"/><rect x="${x-r*1.45}" y="${yy+r*1.1}" width="${r*2.9}" height="150" rx="${r}" fill="${c}"/>`}).join('');
+const player=(x,i,extra)=>`<g transform="translate(${x} 78) scale(1.45)"><path d="M-9 44 V74 M9 44 V74" stroke="#2b0d33" stroke-width="10"/>${fan(i)}${extra}</g>`;
+const guitar='<path d="M-6 38 L46 12" stroke="#fff" stroke-width="5"/><ellipse cx="-8" cy="39" rx="17" ry="12" fill="#c4162a" transform="rotate(-26 -8 39)"/>';
+const mic='<path d="M24 74 V12" stroke="#2b0d33" stroke-width="4"/><circle cx="21" cy="10" r="6" fill="#2b0d33"/>';
+const drums='<circle cx="0" cy="52" r="24" fill="#fff" stroke="#c4162a" stroke-width="6"/><circle cx="-36" cy="46" r="13" fill="#ffdd33"/><circle cx="36" cy="46" r="13" fill="#ffdd33"/>';
+$('scene').innerHTML=`<path d="M330 0 L190 330 H470Z M600 0 L450 330 H750Z M870 0 L730 330 H1010Z" fill="#6b78f5"/><rect x="300" y="182" width="600" height="60" fill="#c4162a"/>${player(430,3,guitar)}${player(600,1,mic)}${player(760,4,drums)}${rowOf(34,232,12,['#1d2aa8','#4a57ee'])}${rowOf(25,262,17,['#ff7fb0','#ffb3d0','#e8609a'])}${rowOf(17,300,24,['#2b0d33','#43184e','#2b0d33'])}`;
+
+// Buy a ticket
+const areas={
+  floor:{name:'Floor',price:12000,taken:[0,1,3],d:'M150 72 H370 V222 H150Z',x:260,y:140},
+  left:{name:'Left side',price:8500,taken:[1,4],d:'M18 72 H136 V222 H60 Q14 160 18 72Z',x:80,y:140},
+  right:{name:'Right side',price:8500,taken:[0,2,5],d:'M502 72 H384 V222 H460 Q506 160 502 72Z',x:440,y:140},
+  balcony:{name:'Balcony',price:5500,taken:[2,3],d:'M62 238 H458 Q430 372 260 372 Q90 372 62 238Z',x:260,y:300}};
+let a='floor',seat=null,code=false,card=false,secs=0,clock=null,say='Pick a free chair.';
+const cost=()=>{const p=areas[a].price;return p-(code?Math.round(p*.1):0)-(card?500:0)};
+function drawMap(){
+  $('map').innerHTML='<rect x="150" y="8" width="220" height="48" rx="8" fill="#2f3fe0"/><text x="260" y="40" text-anchor="middle" font-size="22" font-weight="700" fill="#fff">Stage</text>'+
+  Object.entries(areas).map(([k,v])=>`<g class="area ${k==a?'on':''}" data-k="${k}" role="button" tabindex="0" aria-pressed="${k==a}" aria-label="${v.name}, ${usd(v.price)}"><path d="${v.d}"/><text x="${v.x}" y="${v.y}" text-anchor="middle" font-size="21" font-weight="700" fill="#2b0d33">${v.name}<tspan x="${v.x}" dy="27" font-weight="400">$${v.price/100}</tspan></text></g>`).join('');
+}
+function drawDesk(){
+  const v=areas[a],save=v.price-cost();
+  $('desk').innerHTML=`<h3>${v.name}</h3><div class="seats">${[0,1,2,3,4,5].map(i=>{const t=v.taken.includes(i);return `<button id="seat${i}" class="${seat==i?'mine':''}" aria-label="Seat ${i+1}, ${t?'taken':seat==i?'yours for now':'free'}"><svg viewBox="-42 -24 84 82" aria-hidden="true">${back}${t?fan(i+2):''}${front}</svg>${i+1}</button>`}).join('')}</div><p id="say" aria-live="polite">${say}</p><p>Save a little more:</p><div class="row" style="margin-top:8px"><button id="code" aria-pressed="${code}">Fan code, 10% off</button><button id="card" aria-pressed="${card}">Gold card, $5 off</button></div><div class="total"><span>${save?`You save ${usd(save)}`:'Total'}</span><b>${usd(cost())}</b></div><div class="row"><button class="main" id="payb">Pay with pretend card</button><span id="clock" style="align-self:center;font-weight:600"></span></div>`;
+  tickText();
+}
+const tickText=()=>{const c=$('clock');if(c)c.textContent=seat===null?'':`Held for you: ${Math.floor(secs/60)}:${String(secs%60).padStart(2,'0')}`};
+function release(){clearInterval(clock);clock=null;seat=null}
+function redraw(id){drawDesk();$(id)?.focus({preventScroll:true})}
+function choose(i){
+  const v=areas[a];
+  if(v.taken.includes(i)){const f=[0,1,2,3,4,5].filter(x=>!v.taken.includes(x)).sort((x,y)=>Math.abs(x-i)-Math.abs(y-i))[0];say=`Seat ${i+1} is taken. `+(f===undefined?'This row is full, so try another area.':`Seat ${f+1} is the closest free one.`)}
+  else{release();seat=i;secs=120;say=`Seat ${i+1} is yours while you pay. Nobody else can take it.`;clock=setInterval(()=>{if(--secs<=0){release();say='Time ran out, so the seat is free again. Pick a chair to try once more.';drawDesk()}else tickText()},1000)}
+  redraw('seat'+i);
+}
+function pay(){
+  if(seat===null){say='Pick a free chair first, then pay.';return redraw('payb')}
+  const v=areas[a],n=seat+1,paid=usd(cost());v.taken.push(seat);release();
+  $('desk').innerHTML=`<div class="ticket"><div><h3>Paper Comets</h3><p>Harbor Hall</p><p><b>${v.name}, seat ${n}</b></p><p>Paid once: ${paid}</p></div><div aria-hidden="true">${[3,1,2,4,1,3,1,2].map(w=>`<i style="flex-grow:${w}"></i>`).join('')}</div></div><p aria-live="polite" id="done" tabindex="-1" style="outline:0"><b>You're in.</b> Seat ${n} can't be sold to anyone else.</p><div class="row"><a class="go" href="#test">Now try to break it</a><button id="again">Buy another</button></div>`;
+  $('done').focus({preventScroll:true});
+}
+function pickArea(k){if(k!=a)release();a=k;say='Pick a free chair.';drawMap();drawDesk();document.querySelector(`[data-k=${k}]`).focus({preventScroll:true})}
+$('map').onclick=e=>{const g=e.target.closest('.area');if(g)pickArea(g.dataset.k)};
+$('map').onkeydown=e=>{const g=e.target.closest('.area');if(g&&(e.key=='Enter'||e.key==' ')){e.preventDefault();pickArea(g.dataset.k)}};
+$('desk').onclick=e=>{const b=e.target.closest('button');if(!b)return;
+  if(b.id.startsWith('seat'))choose(+b.id.slice(4));
+  else if(b.id=='code'){code=!code;redraw('code')}
+  else if(b.id=='card'){card=!card;redraw('card')}
+  else if(b.id=='payb')pay();
+  else if(b.id=='again'){say='Pick a free chair.';drawDesk()}};
+drawMap();drawDesk();
+
+// Two shops. Each seat is a list of moods: [] empty, two entries means sold twice.
+const H='happy',S='sad',all=Array(12).fill([H]);
+const cases=[
+ {btn:'Fans click the same seat at once',
+  bad:{seats:[[H],[S,S],[H],[],[H],[H],[S,S],[],[S,S],[H],[],[H]],bub:[[1,"That's my seat!"],[8,'No, mine!']],text:'It sold three seats to two people each. Six fans are now arguing at the door.'},
+  good:{seats:all,bub:[[6,'Got the next one!']],text:'The first tap holds the seat. The other fan is offered the closest free one right away.'},
+  eng:'Postgres locks the seat row while one request checks and claims it, so when two requests race, exactly one wins. The loser gets a clear refusal plus the nearest free seats. Holds expire on their own.'},
+ {btn:'The wifi drops, so fans tap Pay twice',
+  bad:{seats:[[H],[S],[H],[H],[H],[H],[S],[H],[S],[H],[H],[S]],bub:[[1,'Charged twice!'],[8,'$240? For one?']],text:'It treated the second tap as a second order. Four fans paid double and want their money back.'},
+  good:{seats:all,bub:[[5,'Charged once. Phew!']],text:'It remembers each purchase. Tap Pay ten times and you still pay once.'},
+  eng:'Every purchase carries an idempotency key stored with its result. A repeat of the same request returns the first answer instead of charging again.'},
+ {btn:'The bank stops answering',
+  bad:{seats:[[H],[S],[H],[S],[S],[H],[S],[S],[H],[S],[S],[H]],bub:[[3,'Is it frozen?'],[9,'Where is my seat?']],text:'The page froze and seven fans lost their place. Nobody told them what was happening.'},
+  good:{seats:all,held:true,bub:[[5,'My seat is saved!']],text:'It pauses payments, saves every seat and tells fans to wait. When the bank is back, they finish paying.'},
+  eng:'Calls to the payment service have a time limit. After repeated failures a circuit breaker stops new charges and holds are extended. The alert that fires is what wakes the detective below.'}];
+const pos=i=>[74+i%4*124,96+Math.floor(i/4)*104];
+function hall(id,d,play){
+  const el=$(id);let n=0;
+  el.innerHTML='<rect x="90" y="4" width="340" height="28" rx="8" fill="#2b0d33"/><text x="260" y="25" text-anchor="middle" font-size="19" font-weight="700" fill="#fff">Stage</text>'+
+  d.seats.map((m,i)=>{const [x,y]=pos(i);return `<g transform="translate(${x} ${y})">${back}${m.map((mood,j)=>`<g transform="translate(${m.length>1?j*36-18:0} 0)"><g class="fan" style="animation-delay:${n*90}ms">${fan(n++,mood)}</g></g>`).join('')}${front}${d.held?'<g transform="translate(30 30)"><circle r="14" fill="#ffdd33" stroke="#2b0d33" stroke-width="3"/><path d="M0 -7 V0 L5 4" fill="none" stroke="#2b0d33" stroke-width="3" stroke-linecap="round"/></g>':''}</g>`}).join('')+
+  d.bub.map(([i,t])=>{const [x,y]=pos(i),w=t.length*10.6+26,cx=Math.min(518-w/2,Math.max(2+w/2,x));return `<g class="bub"><rect x="${cx-w/2}" y="${y-60}" width="${w}" height="34" rx="12" fill="#fff" stroke="#2b0d33" stroke-width="3"/><path d="M${x-7} ${y-28} h14 l-7 10Z" fill="#2b0d33"/><text x="${cx}" y="${y-36}" text-anchor="middle" font-size="19" font-weight="700" fill="#2b0d33">${t}</text></g>`}).join('');
+  el.classList.toggle('play',play);
+  const good=d.seats.flat().filter(m=>m==H).length;
+  el.setAttribute('aria-label',`${good} of ${n} fans are happy`);
+  return `${good} of ${n} happy`;
+}
+function run(k,play=true){
+  const c=cases[k];
+  document.querySelectorAll('#picks button').forEach((b,i)=>b.setAttribute('aria-pressed',i==k));
+  $('s0').textContent=hall('h0',c.bad,play);$('s1').textContent=hall('h1',c.good,play);
+  $('t0').textContent=c.bad.text;$('t1').textContent=c.good.text;$('eng').textContent=c.eng;
+  if(play)$('live').textContent=`Ordinary shop: ${$('s0').textContent}. StageRush: ${$('s1').textContent}.`;
+}
+$('picks').innerHTML=cases.map((c,i)=>`<button data-i="${i}">${c.btn}</button>`).join('');
+$('picks').onclick=e=>{const b=e.target.closest('button');if(b)run(+b.dataset.i)};
+run(0,false);
+
+$('approve').onclick=()=>{$('fixed').textContent='Done. Payments are paused, every seat is saved, and fans can see why they are waiting. The detective will write up what happened.'};
+}
+</script>
+</body>
+</html>
