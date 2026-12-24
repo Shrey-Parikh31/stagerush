@@ -3,7 +3,165 @@
 Every number here came from a command that was run. The fans, the site and the database shared one laptop, so
 these are not production numbers.
 
-## Current code: 500 fans, 180 seats: 2026-12-23, 21:00:56 EST
+## With the waiting line: 500 fans, 180 seats: 2026-12-23
+
+Commands: `make reset OPENS_IN=20` (8 for runs 2 and 3), `k6 run --quiet load/rush.js`, `make verify`.
+All 500 fans join before the sale opens. 40 may shop at once. The audit passed after all three runs; run 3 is shown.
+
+| | No line (last run of the older test) | With the line, runs 1, 2, 3 |
+|---|---|---|
+| Times a fan was beaten to a seat | 575 | 7, 18, 9 |
+| Middle reply time, ms | 209 | 4, 15, 7 |
+| Tickets sold | 180 | 180, 180, 180 |
+
+The older test had no waiting before the sale, so its reply times are not a strict like for like comparison.
+
+```text
+tickets sold: 180
+paid orders: 180
+money taken by the bank, cents: 56340000
+ok   seats sold twice: 0
+ok   purchases charged twice: 0
+ok   charged but no ticket: 0
+ok   ticket but not charged the right amount: 0
+ok   sold seats without a ticket: 0
+ok   fans with more than 4 tickets for a show with a line: 0
+ok   seats sold without a turn in line: 0
+ok   payments still waiting: 0
+```
+
+### With the line, run 1, started 21:13:24 EST
+
+```text
+█ THRESHOLDS
+
+    checks
+    ✓ 'rate==1' rate=100.00%
+
+    http_req_failed
+    ✓ 'rate==0' rate=0.00%
+
+  █ TOTAL RESULTS
+
+    checks_total.......: 196     8.112864/s
+    checks_succeeded...: 100.00% 196 out of 196
+    checks_failed......: 0.00%   0 out of 196
+
+    ✓ both taps got the same order
+    ✓ declined
+
+    CUSTOM
+    fans_told_sold_out.............: 320    13.245492/s
+    fans_with_ticket...............: 180    7.450589/s
+    seconds_from_opening_to_turn...: med=0.9935 p(95)=2.3021  max=2.721
+    times_beaten_to_a_seat.........: 7      0.289745/s
+
+    HTTP
+    http_req_duration..............: med=3.99ms p(95)=11.98ms max=95.89ms
+      { expected_response:true }...: med=3.99ms p(95)=11.98ms max=95.89ms
+    http_req_failed................: 0.00%  0 out of 12818
+    http_reqs......................: 12818  530.564739/s
+
+    EXECUTION
+    iteration_duration.............: med=23.19s p(95)=23.96s  max=24.15s
+    iterations.....................: 500    20.696081/s
+    vus............................: 25     min=25         max=500
+    vus_max........................: 500    min=500        max=500
+
+    NETWORK
+    data_received..................: 5.5 MB 227 kB/s
+    data_sent......................: 2.0 MB 85 kB/s
+
+k6 exit 0
+```
+
+### With the line, run 2, started 21:15:06 EST
+
+```text
+█ THRESHOLDS
+
+    checks
+    ✓ 'rate==1' rate=100.00%
+
+    http_req_failed
+    ✓ 'rate==0' rate=0.00%
+
+  █ TOTAL RESULTS
+
+    checks_total.......: 200     14.978563/s
+    checks_succeeded...: 100.00% 200 out of 200
+    checks_failed......: 0.00%   0 out of 200
+
+    ✓ both taps got the same order
+    ✓ declined
+
+    CUSTOM
+    fans_told_sold_out.............: 320    23.9657/s
+    fans_with_ticket...............: 180    13.480706/s
+    seconds_from_opening_to_turn...: med=1.1795  p(95)=2.9854  max=3.688
+    times_beaten_to_a_seat.........: 18     1.348071/s
+
+    HTTP
+    http_req_duration..............: med=14.93ms p(95)=68.77ms max=206.77ms
+      { expected_response:true }...: med=14.93ms p(95)=68.77ms max=206.77ms
+    http_req_failed................: 0.00%  0 out of 7147
+    http_reqs......................: 7147   535.258937/s
+
+    EXECUTION
+    iteration_duration.............: med=12.31s  p(95)=13.07s  max=13.35s
+    iterations.....................: 500    37.446407/s
+    vus............................: 47     min=47        max=500
+    vus_max........................: 500    min=500       max=500
+
+    NETWORK
+    data_received..................: 4.8 MB 361 kB/s
+    data_sent......................: 1.2 MB 87 kB/s
+```
+
+### With the line, run 3, started 21:15:22 EST
+
+```text
+█ THRESHOLDS
+
+    checks
+    ✓ 'rate==1' rate=100.00%
+
+    http_req_failed
+    ✓ 'rate==0' rate=0.00%
+
+  █ TOTAL RESULTS
+
+    checks_total.......: 199     16.616981/s
+    checks_succeeded...: 100.00% 199 out of 199
+    checks_failed......: 0.00%   0 out of 199
+
+    ✓ both taps got the same order
+    ✓ declined
+
+    CUSTOM
+    fans_told_sold_out.............: 320    26.720774/s
+    fans_with_ticket...............: 180    15.030435/s
+    seconds_from_opening_to_turn...: med=0.9745 p(95)=2.19345 max=2.863
+    times_beaten_to_a_seat.........: 9      0.751522/s
+
+    HTTP
+    http_req_duration..............: med=7.31ms p(95)=33.33ms max=99.55ms
+      { expected_response:true }...: med=7.31ms p(95)=33.33ms max=99.55ms
+    http_req_failed................: 0.00%  0 out of 6691
+    http_reqs......................: 6691   558.714684/s
+
+    EXECUTION
+    iteration_duration.............: med=10.89s p(95)=11.72s  max=11.97s
+    iterations.....................: 500    41.751209/s
+    vus............................: 1      min=1         max=500
+    vus_max........................: 500    min=500       max=500
+
+    NETWORK
+    data_received..................: 4.6 MB 382 kB/s
+    data_sent......................: 1.1 MB 91 kB/s
+```
+
+## Before the waiting line: 500 fans, 180 seats: 2026-12-23, 21:00:56 EST
 
 Same commands and crowd as the three runs below, repeated after two bugs were fixed. The audit ran 16 seconds after the rush.
 

@@ -1,34 +1,45 @@
-// 500 fans arrive within one second for 180 seats. Every fan taps Pay twice at the same moment.
-// Not all in the same instant: macOS queues only 128 new connections and resets the rest.
+// 500 fans join the waiting line, then buy when it is their turn. Every fan taps Pay twice at once.
+// They arrive within one second: macOS queues only 128 new connections and resets the rest.
 import http from 'k6/http';
 import { check, sleep } from 'k6';
-import { Counter } from 'k6/metrics';
+import { Counter, Trend } from 'k6/metrics';
 
 const BASE = __ENV.BASE || 'http://127.0.0.1:8000';
+const SHOW = `${BASE}/api/events/paper-comets`;
 const got = new Counter('fans_with_ticket');
 const soldOut = new Counter('fans_told_sold_out');
-const lost = new Counter('fans_beaten_to_a_seat');
+const lost = new Counter('times_beaten_to_a_seat');
 const odd = new Counter('unexpected_answers');
+const waited = new Trend('seconds_from_opening_to_turn');
 const note = (what, r) => { if (![200, 201, 202, 402, 409].includes(r.status)) { odd.add(1); console.warn(`${what}: ${r.status} ${r.error} ${r.body}`); } return r; };
 // "Someone got there first" (409) and "card declined" (402) are correct answers, not errors.
 http.setResponseCallback(http.expectedStatuses(200, 201, 202, 402, 409));
 
 export const options = {
-  scenarios: { rush: { executor: 'per-vu-iterations', vus: 500, iterations: 1, maxDuration: '50s' } },
+  scenarios: { rush: { executor: 'per-vu-iterations', vus: 500, iterations: 1, maxDuration: '58s' } },
   summaryTrendStats: ['med', 'p(95)', 'max'],
   thresholds: { http_req_failed: ['rate==0'], checks: ['rate==1'] },
 };
 
 export default function () {
   sleep(Math.random());
+  const line = { 'X-Line-Token': note('join', http.post(`${SHOW}/line`)).json('token') };
+  let opened = null;
+  for (;;) {
+    const s = note('line', http.post(`${BASE}/api/line`, null, { headers: line })).json();
+    if (s.state !== 'soon') opened = opened || Date.now();
+    if (s.state === 'sold_out') { soldOut.add(1); return; }
+    if (s.state === 'in') break;
+    sleep(0.7 + Math.random() * 0.6);
+  }
+  waited.add((Date.now() - opened) / 1000);
   const json = { 'Content-Type': 'application/json' };
-  const find = () => note('look', http.get(`${BASE}/api/events/paper-comets`)).json('seats').filter((s) => s.status === 'free');
   for (let turn = 0; turn < 20; turn++) {
-    const free = find();
-    if (!free.length) break;
+    const free = note('look', http.get(SHOW)).json('seats').filter((s) => s.status === 'free');
+    if (!free.length) { sleep(1); continue; }
     // Most fans want the front, so they fight over the same few seats.
     const seat = free[Math.floor(Math.random() ** 3 * free.length)];
-    const r = note('hold', http.post(`${BASE}/api/events/paper-comets/holds`, JSON.stringify({ seat_ids: [seat.id] }), { headers: json }));
+    const r = note('hold', http.post(`${SHOW}/holds`, JSON.stringify({ seat_ids: [seat.id] }), { headers: { ...json, ...line } }));
     if (r.status !== 201) { lost.add(1); continue; }
     const hold = r.json();
     const tap = (card, key) => ({
@@ -46,5 +57,4 @@ export default function () {
     if (good) got.add(1);
     return;
   }
-  soldOut.add(1);
 }
