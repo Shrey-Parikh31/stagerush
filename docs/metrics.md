@@ -3,7 +3,67 @@
 Every number here came from a command that was run. The fans, the site and the database shared one laptop, so
 these are not production numbers.
 
-## 500 fans, 180 seats: 2026-12-23, 20:55:59 to 20:56:05 EST
+## Current code: 500 fans, 180 seats: 2026-12-23, 21:00:56 EST
+
+Same commands and crowd as the three runs below, repeated after two bugs were fixed. The audit ran 16 seconds after the rush.
+
+```text
+tickets sold: 180
+paid orders: 180
+money taken by the bank, cents: 1506000
+ok   seats sold twice: 0
+ok   purchases charged twice: 0
+ok   charged but no ticket: 0
+ok   ticket but not charged the right amount: 0
+ok   sold seats without a ticket: 0
+ok   payments still waiting: 0
+```
+
+```text
+█ THRESHOLDS
+
+    checks
+    ✓ 'rate==1' rate=100.00%
+
+    http_req_failed
+    ✓ 'rate==0' rate=0.00%
+
+  █ TOTAL RESULTS
+
+    checks_total.......: 195     115.295245/s
+    checks_succeeded...: 100.00% 195 out of 195
+    checks_failed......: 0.00%   0 out of 195
+
+    ✓ both taps got the same order
+    ✓ declined
+
+    CUSTOM
+    fans_beaten_to_a_seat..........: 575    339.973157/s
+    fans_told_sold_out.............: 320    189.202453/s
+    fans_with_ticket...............: 180    106.42638/s
+
+    HTTP
+    http_req_duration..............: med=209.31ms p(95)=379.93ms max=466.42ms
+      { expected_response:true }...: med=209.31ms p(95)=379.93ms max=466.42ms
+    http_req_failed................: 0.00%  0 out of 2205
+    http_reqs......................: 2205   1303.72315/s
+
+    EXECUTION
+    iteration_duration.............: med=1.51s    p(95)=1.68s    max=1.68s
+    iterations.....................: 500    295.628832/s
+    vus............................: 385    min=385       max=385
+    vus_max........................: 500    min=500       max=500
+
+    NETWORK
+    data_received..................: 15 MB  8.7 MB/s
+    data_sent......................: 339 kB 200 kB/s
+```
+
+The three runs below came before those fixes. One bug could take money without giving a ticket if a hold ran out
+at the exact moment of paying. The other hid a paid ticket if the page was refreshed while paying.
+The rush did not catch either one. A review did, and both were reproduced before being fixed.
+
+## Before the fixes: 500 fans, 180 seats: 2026-12-23, 20:55:59 to 20:56:05 EST
 
 Commands, three times in a row: `make reset`, `k6 run --quiet load/rush.js`, `make verify`.
 Fans arrive within one second. Each taps Pay twice at once. One in ten is declined first, one in ten loses the bank's reply.
