@@ -182,7 +182,7 @@ function filter(change, quietly = false) {
   const url = `/${now.size ? `?${now}` : ''}`;
   if (!quietly) return go(url);
   history.replaceState(history.state, '', url);
-  homePage(() => true); // keeps the typing cursor where it is
+  homePage(() => true, true); // keeps the typing cursor where it is
   drawHeader();
 }
 
@@ -190,7 +190,9 @@ function filter(change, quietly = false) {
 const priceLine = (s) => !s.seats_left ? 'Sold out' : s.opensAt > Date.now() ? `Sale opens in ${time(s.opensAt)}` : `From ${usd(s.from_cents)}`;
 const card = (s) => `<li><a class="show" href="/events/${esc(s.id)}">${poster(s)}<h3>${esc(s.title)}</h3><p>${shortDate(s)}</p><p class="soft">${esc(s.venue)}, ${esc(s.city)}</p><p class="price">${priceLine(s)}</p></a></li>`;
 const grid = (list) => `<ul class="shows">${list.map(card).join('')}</ul>`;
-async function homePage() {
+async function homePage(stillHere, typing = false) {
+  if (!typing) await loadShows();
+  if (!stillHere()) return;
   const want = new URLSearchParams(location.search);
   const type = want.get('type'), city = want.get('city'), q = (want.get('q') || '').toLowerCase();
   const kinds = { concert: 'Concerts', movie: 'Movies' };
@@ -248,6 +250,8 @@ const plans = {
 };
 
 async function seatsPage(id, stillHere) {
+  await loadShows();
+  if (!stillHere()) return;
   const s = showOf(id);
   if (!s) return missingPage();
   const resume = afterSignIn;
@@ -404,9 +408,10 @@ function linePage(s, stillHere) {
     : state === 'sold_out' ? `<h1>Sold out</h1><p>Every seat has been paid for, so there is no reason to keep waiting.</p><a class="button main" href="/">See other shows</a>`
     : state === 'over' && !at.can_buy ? `<h1>You have all 4 of your tickets</h1><p>That is the most one person can have for this show.</p><a class="button main" href="/tickets">See my tickets</a>`
     : state === 'over' ? `<h1>Your turn has ended</h1><p>You can still buy ${count(at.can_buy, 'ticket')}. Joining again puts you at the back of the line.</p>${join('Join again')}`
+    : !s.seats_left ? `<h1>Sold out</h1><p>Every seat is sold or being paid for. If someone does not finish paying, a seat can come back, so look again in a few minutes.</p><a class="button main" href="/">See other shows</a>`
     : `<h1>Join the waiting line</h1>${open ? '<p>The sale is open. You will join at the back.</p>' : `<p class="big">${time(s.opensAt)}</p><p>until the sale opens. Join any time before then and you are in the same fair draw as everyone else.</p>`}${join('Join the line')}`;
   draw(`Waiting line for ${s.title}`, `<div class="wrap"><p class="crumb"><a href="/events/${esc(s.id)}">${esc(s.title)}</a></p><section class="line">${body}
-    <p class="note soft">${inLine(s) ? 'Your place is saved to your account. You can look around the site, refresh, or open it on another device.' : 'Each turn lasts 5 minutes. One person has one place and up to 4 tickets.'} <a href="/how-it-works">How it works</a></p></section></div>`);
+    <p class="note soft">${!at && !s.seats_left ? '' : inLine(s) ? 'Your place is saved to your account. You can look around the site, refresh, or open it on another device.' : 'Each turn lasts 5 minutes. One person has one place and up to 4 tickets.'} <a href="/how-it-works">How it works</a></p></section></div>`);
   if ($('#join')) $('#join').onclick = once(async () => {
     if (!me) return askSignIn('join');
     await joinLine(s.id);
@@ -505,7 +510,9 @@ async function checkoutPage(id, stillHere) {
     delete picks[s.id];
     await loadMe();
     toast('Your seats are free for someone else now.');
-    if (stillHere()) go(`/events/${s.id}/seats`, { replace: true });
+    if (!stillHere()) return;
+    // Going back, or the next Back would open the same page again.
+    if (history.state?.inApp) history.back(); else go(`/events/${s.id}/seats`, { replace: true });
   }, () => payError('We lost the connection. Please try again.'));
   page.poll = async () => { if (!paying && hold.until < Date.now()) { page.poll = null; await gone(); } };
 }

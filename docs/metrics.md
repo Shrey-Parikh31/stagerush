@@ -17,6 +17,8 @@ Each fan is a separate account that asks for a code and signs in first, which ad
 | Middle reply time, ms | 7.3 | 8.14 | 8.55 |
 | 95 of 100 replies within, ms | 211.93 | 203.66 | 249.52 |
 
+**Slower than before accounts.** 95 of 100 replies used to arrive within 11.98 to 68.77 ms (the four runs below). The 500 sign-ins landing within a second are the likely cause, but that was not measured separately.
+
 The audit printed the same lines after every run:
 
 ```text

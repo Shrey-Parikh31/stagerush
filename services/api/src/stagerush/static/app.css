@@ -66,7 +66,8 @@ header summary::after { content: ""; display: inline-block; width: 7px; height: 
 
 /* Home */
 .feature { position: relative; color: var(--white); background: #080d26; overflow: hidden; display: block; }
-.feature > svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+/* The top third of a poster holds its subject, so wide screens slide the art up to keep it in view. */
+.feature > svg { position: absolute; left: 0; top: min(0px, 42% - 28.7vw); width: 100%; height: max(100%, 134vw); }
 .feature .wrap { position: relative; padding-block: clamp(130px, 17vw, 210px) 40px; }
 .feature h1 { font-size: clamp(46px, 8vw, 92px); font-weight: 800; font-stretch: 78%; line-height: .9; margin-bottom: 16px; }
 .feature p { font-size: 19px; } .feature .button { margin-top: 22px; }
@@ -149,5 +150,5 @@ footer { background: var(--wash); border-top: 1px solid var(--rule); padding-blo
   .ticket { grid-template-columns: 96px minmax(0, 1fr); } .stub { grid-column: 1/-1; border-left: 0; border-top: 2px dashed #b9c5be; }
 }
 @media (max-width: 560px) { .plan { padding: 18px 12px; margin-inline: -16px; border-radius: 0; } .event { grid-template-columns: 1fr; } .event > svg { max-width: 160px; } .orders a { grid-template-columns: 58px 1fr; } .orders .tag { grid-column: 2; } }
-@media (prefers-reduced-motion: no-preference) { button, .button, .seat { transition: background-color .12s, border-color .12s; } }
+@media (prefers-reduced-motion: no-preference) { button:not(.seat), .button { transition: background-color .12s, border-color .12s; } }
 @media print { header, footer, #bar, #toast, .no-print { display: none !important; } }
