@@ -1,0 +1,42 @@
+/* A show's photo with its title set on it. Sizes follow the poster's own width. */
+.poster { position: relative; aspect-ratio: 3/4; overflow: hidden; border-radius: 6px; background: var(--frame); color: var(--white); container-type: inline-size; }
+.poster img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.poster::after { content: ""; position: absolute; inset: 0; background: linear-gradient(to top, #000c, #0000 58%); } .poster.top::after { background: linear-gradient(to bottom, #000b, #0000 55%); }
+.poster p { position: absolute; z-index: 1; left: 6.5cqw; right: 4cqw; bottom: 6.5cqw; font-size: var(--size); line-height: .88; letter-spacing: -.01em; } .poster.top p { bottom: auto; top: 7.5cqw; } .poster p span { display: block; }
+
+/* Home */
+.feature { position: relative; color: var(--white); background: #10130f; overflow: hidden; }
+.feature > img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0; } .feature > img.on { opacity: 1; }
+.feature::after { content: ""; position: absolute; inset: 0; background: linear-gradient(75deg, #000d 8%, #0007 45%, #0000 75%), linear-gradient(to top, #0009, #0000 45%); }
+.feature > .wrap { position: relative; z-index: 1; min-height: clamp(430px, 40vw, 560px); padding-block: 48px 40px; display: flex; align-items: flex-end; justify-content: space-between; gap: 32px; }
+.feature h1 { font-size: clamp(46px, 7vw, 88px); font-weight: 800; font-stretch: 82%; line-height: .92; margin-bottom: 16px; max-width: 10ch; }
+.feature p { font-size: 19px; } .feature .opens { margin-top: 10px; color: var(--gold); font-weight: 600; } .feature .button { margin-top: 22px; }
+.feature-picks { display: flex; gap: 10px; flex: none; } .feature-picks button { padding: 0; width: 72px; height: 92px; min-height: 0; border: 2px solid #ffffff70; border-radius: 6px; overflow: hidden; background: none; }
+.feature-picks img { width: 100%; height: 100%; object-fit: cover; opacity: .62; } .feature-picks [aria-pressed=true] { border-color: var(--gold); } .feature-picks :is([aria-pressed=true], :hover) img { opacity: 1; } .feature :focus-visible { outline-color: var(--gold); }
+.shelf { margin-top: 48px; } .shelf-head { display: flex; justify-content: space-between; align-items: baseline; gap: 16px; margin-bottom: 18px; }
+.shows { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 28px 22px; }
+.show { color: inherit; text-decoration: none; display: block; }
+.show h3 { margin: 13px 0 3px; } .show > p { line-height: 1.38; } .show:hover h3 { text-decoration: underline; text-underline-offset: 3px; }
+.show .price { margin-top: 5px; font-weight: 600; }
+.empty { padding-block: 48px; } .empty p { margin: 8px 0 20px; }
+
+/* One show */
+.crumb { padding-block: 18px; } .crumb a { text-decoration: none; font-weight: 500; display: inline-block; padding-block: 4px; } .crumb a:hover { text-decoration: underline; }
+.crumb a::before { content: ""; display: inline-block; width: 7px; height: 7px; margin: 0 8px 2px 2px; border: solid; border-width: 0 0 2px 2px; transform: rotate(45deg); }
+.event { display: grid; grid-template-columns: 300px minmax(0, 1fr) 320px; gap: 40px; align-items: start; }
+.event h1 { margin-bottom: 10px; } .event h2 { font-size: 21px; margin: 32px 0 8px; }
+.facts { margin-top: 22px; border-top: 1px solid var(--rule); } .facts div { display: grid; grid-template-columns: 90px 1fr; gap: 12px; padding: 11px 0; border-bottom: 1px solid var(--rule); } .facts dt { color: var(--soft); }
+.event > div:not(.poster) p, .event li { max-width: 62ch; } .event ul { list-style: disc; padding-left: 20px; } .event li { padding-block: 3px; }
+.panel { border: 1px solid var(--rule); border-radius: 8px; padding: 22px; position: sticky; top: 92px; background: var(--white); }
+.panel .from { font-size: 28px; font-weight: 700; line-height: 1.2; } .panel .button, .panel .main { margin-top: 16px; }
+
+@media (max-width: 1120px) { .event { grid-template-columns: 210px minmax(0, 1fr) 260px; gap: 28px; } }
+@media (max-width: 900px) {
+  .shows { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px 14px; }
+  /* A row to push sideways with a thumb. The next card peeks in, to show there is more. */
+  .shows.scroll { display: flex; overflow-x: auto; scroll-snap-type: x mandatory; margin-inline: calc(-1 * clamp(16px, 3.5vw, 40px)); padding: 4px clamp(16px, 3.5vw, 40px) 12px; scroll-padding-inline: clamp(16px, 3.5vw, 40px); scrollbar-width: none; } .shows.scroll li { flex: 0 0 min(44%, 230px); scroll-snap-align: start; }
+  .event { grid-template-columns: 210px minmax(0, 1fr); } .event .panel { grid-column: 1/-1; display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 0 16px; } .event .panel > * { grid-column: 1; } .event .panel > :last-child { grid-column: 2; grid-row: 1 / span 4; margin: 0; width: auto; }
+  .event .panel { position: sticky; top: auto; bottom: 0; z-index: 2; margin-inline: -16px; border-width: 1px 0 0; border-radius: 0; padding: 12px 16px 14px; box-shadow: 0 -6px 22px #0b3b2c1f; }
+}
+@media (max-width: 700px) { .feature > .wrap { flex-direction: column; align-items: flex-start; justify-content: flex-end; min-height: 500px; padding-block: 90px 26px; } .feature-picks button { width: 52px; height: 52px; } }
+@media (max-width: 560px) { .event { grid-template-columns: 1fr; } .event > .poster { width: 170px; } }

@@ -7,3 +7,5 @@ __pycache__/
 .hypothesis/
 .coverage
 .DS_Store
+services/api/src/stagerush/static/
+node_modules/

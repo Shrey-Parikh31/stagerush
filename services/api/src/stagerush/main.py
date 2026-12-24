@@ -219,7 +219,7 @@ def create_app(settings: Settings) -> FastAPI:
             c.execute(text("SELECT 1"))
         return {"status": "ready"}
 
-    # The browser shows the right page for each address. These are the addresses it knows.
+    # The browser shows the right page for each address. The same list is in web/src/main.tsx.
     @app.get("/", include_in_schema=False)
     @app.get("/events/{event_id}", include_in_schema=False)
     @app.get("/events/{event_id}/seats", include_in_schema=False)
@@ -231,15 +231,15 @@ def create_app(settings: Settings) -> FastAPI:
     def page() -> FileResponse:
         return FileResponse(STATIC / "index.html", headers=PAGE_HEADERS)
 
-    class FreshFiles(StaticFiles):
-        """Browsers ask each time if a file changed, so a new version is never mixed with an old."""
+    class BuiltFiles(StaticFiles):
+        """Each built file has its contents in its name, so a browser never needs to ask again."""
 
         def file_response(self, *args: Any, **kw: Any) -> Response:
             r = super().file_response(*args, **kw)
-            r.headers["Cache-Control"] = "no-cache"
+            r.headers["Cache-Control"] = "public, max-age=31536000, immutable"
             return r
 
-    app.mount("/static", FreshFiles(directory=STATIC))
+    app.mount("/static", BuiltFiles(directory=STATIC, check_dir=False))
 
     @app.post("/api/sign-in/code")
     def send_code(body: PhoneIn) -> dict[str, Any]:

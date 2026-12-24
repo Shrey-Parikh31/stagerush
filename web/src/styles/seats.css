@@ -1,0 +1,31 @@
+/* Choosing seats */
+.pick { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 40px; align-items: start; }
+.pick-head { margin-bottom: 22px; } .pick-head h1 { font-size: 30px; margin-bottom: 4px; }
+.plan { overflow: auto; background: var(--wash); border-radius: 8px; padding: 24px; overscroll-behavior-x: contain; }
+.plan > div { position: relative; margin-inline: auto; }
+.plan .stage { position: absolute; display: grid; place-items: center; color: var(--white); background: #33423b; font-weight: 500; font-size: 15px; }
+.plan .stage.concert { border-radius: 3px 3px 40% 40% / 3px 3px 22px 22px; }
+.plan .stage.movie { height: 9px; border-radius: 50% 50% 0 0; background: #7d8d85; } .plan .stage.movie span { position: absolute; top: 14px; color: var(--soft); white-space: nowrap; }
+.plan .name { position: absolute; transform: translateX(-50%); font-size: 15px; font-weight: 600; white-space: nowrap; } .plan .name span { font-weight: 400; color: var(--soft); }
+.plan .row { position: absolute; width: var(--seat); text-align: center; font-size: 13px; color: var(--soft); line-height: var(--seat); }
+.seat { position: absolute; width: var(--seat, 26px); height: var(--seat, 26px); min-height: 0; padding: 0; border: 1.5px solid var(--go); border-radius: 6px 6px 4px 4px; background: var(--white); color: var(--go-dark); font-size: 12px; font-weight: 500; line-height: 1; }
+.seat.dim { opacity: .28; }
+.seat:hover { background: var(--pale); border-color: var(--go-dark); }
+.seat.mine { background: var(--go); color: var(--white); border-color: var(--go); }
+.seat.taken { background: #cbd3cf; border-color: #cbd3cf; color: transparent; cursor: default; }
+.seat.held { background: repeating-linear-gradient(135deg, #f0d58c 0 3px, #fff5da 3px 6px); border-color: #b98a1c; color: transparent; cursor: default; }
+.seat svg { width: 17px; margin: auto; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; } .seat.taken svg, .seat.held svg { visibility: hidden; }
+.key { display: flex; flex-wrap: wrap; gap: 10px 22px; margin-top: 16px; font-size: 15px; } .key li { display: flex; align-items: center; gap: 8px; } .key .seat { position: static; flex: none; cursor: default; display: inline-flex; pointer-events: none; }
+.lines { margin-block: 14px; } .lines li, .sum div { display: flex; justify-content: space-between; gap: 14px; padding: 9px 0; border-bottom: 1px solid var(--rule); align-items: baseline; }
+.sum div { border: 0; padding: 5px 0; } .sum .total { border-top: 1px solid var(--ink); margin-top: 8px; padding-top: 12px; font-size: 21px; font-weight: 700; }
+.timer { background: var(--amber-wash); color: var(--amber); border-radius: 6px; padding: 9px 14px; margin-bottom: 16px; display: flex; justify-content: space-between; gap: 10px; }
+
+.areas { display: flex; gap: 8px; overflow-x: auto; margin-bottom: 14px; padding: 3px; } .areas button { flex: none; min-height: 40px; padding: 5px 14px; border-radius: 20px; font-weight: 500; } .areas button span { color: var(--soft); } .areas [aria-pressed=true] { background: var(--frame); border-color: var(--frame); color: var(--white); } .areas [aria-pressed=true] span { color: var(--gold); }
+.tip { position: absolute; z-index: 3; transform: translate(-50%, calc(-100% - 7px)); background: var(--ink); color: var(--white); border-radius: 5px; padding: 5px 11px; font-size: 14.5px; white-space: nowrap; pointer-events: none; }
+
+@media (max-width: 1120px) { .pick { grid-template-columns: minmax(0, 1fr) 300px; gap: 24px; } }
+@media (max-width: 900px) {
+  .pick { grid-template-columns: 1fr; } .pick .panel { position: sticky; top: auto; bottom: 0; z-index: 2; margin-inline: -16px; border-width: 1px 0 0; border-radius: 0; padding: 12px 16px 14px; box-shadow: 0 -6px 22px #0b3b2c1f; }
+  .pick .panel h2, .pick .panel .hint { display: none; } .pick .lines { margin: 0; display: flex; gap: 8px; overflow-x: auto; } .pick .lines li { flex: none; padding: 5px 12px; border: 1px solid var(--rule); border-radius: 6px; } .pick .lines .price { display: none; } .pick .panel .main { margin-top: 10px; } .pick .panel p { margin-top: 6px; }
+}
+@media (max-width: 560px) { .plan { padding: 18px 12px; margin-inline: -16px; border-radius: 0; } }

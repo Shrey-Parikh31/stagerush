@@ -1,0 +1,37 @@
+/* Everything that moves is here. Times follow what District uses: .15s for color, .2s to move, .3s to open. */
+@media (prefers-reduced-motion: no-preference) {
+  :root { --ease: cubic-bezier(.4, 0, .2, 1); interpolate-size: allow-keywords; }
+  button, .button, .seat, .menu a, .found a, .choice, .orders a, header nav a { transition: background-color .15s var(--ease), border-color .15s var(--ease), color .15s var(--ease), opacity .15s var(--ease); }
+  .main:active, .button:active { transform: scale(.98); }
+
+  /* Pages fade across. The poster that was tapped grows into the next page, and the header stays still. */
+  header { view-transition-name: header; } .tab { view-transition-name: tab; }
+  ::view-transition-group(*) { animation-duration: .3s; animation-timing-function: var(--ease); }
+  ::view-transition-old(root), ::view-transition-new(root) { animation-duration: .2s; }
+  ::view-transition-group(header) { z-index: 1; } ::view-transition-group(tab) { z-index: 2; }
+  ::view-transition-old(poster), ::view-transition-new(poster) { height: 100%; object-fit: cover; overflow: clip; border-radius: 6px; }
+
+  .show .poster img { transition: transform .3s var(--ease); } .show:hover .poster img { transform: scale(1.04); }
+  .feature > img { transition: opacity .3s var(--ease); } .feature-picks img { transition: opacity .15s var(--ease); } .feature-words { animation: rise .3s var(--ease); }
+
+  .fold::details-content { height: 0; overflow: clip; opacity: 0; transition: height .3s var(--ease), opacity .2s var(--ease), content-visibility .3s allow-discrete; } .fold[open]::details-content { height: auto; opacity: 1; }
+  .fold summary::after { transition: transform .2s var(--ease); }
+  .menu, .found { animation: drop .15s var(--ease); } #bar { animation: drop .2s var(--ease); } #toast p { animation: toast .2s var(--ease); }
+
+  .plan .seat.mine { animation: pop .2s var(--ease); } .tip { transition: left .1s var(--ease), top .1s var(--ease); }
+  .lines li { transition: opacity .2s var(--ease), transform .2s var(--ease); @starting-style { opacity: 0; transform: translateY(-8px); } }
+  .sum .total span, .line .big { animation: rise .2s var(--ease); } .line, .sign { animation: rise .3s var(--ease); }
+
+  .new .confirmed circle { animation: rise .2s var(--ease); } .new .confirmed path { stroke-dasharray: 1; animation: tick .35s .15s var(--ease) both; } .new .ticket { animation: slide .35s .2s var(--ease) both; }
+  .spinner { animation: spin .8s linear infinite; }
+}
+.spinner { display: inline-block; width: 17px; height: 17px; border: 2.5px solid currentColor; border-right-color: transparent; border-radius: 50%; vertical-align: -3px; margin-right: 8px; }
+/* Waits a moment before showing, so quick pages never flash grey. */
+.waiting { padding-top: 40px; display: grid; gap: 18px; animation: rise .2s .25s both; } .waiting i { height: 200px; border-radius: 8px; background: var(--wash); } .waiting i:first-child { height: 40px; width: 45%; } .waiting i:nth-child(2) { height: 20px; width: 30%; }
+@keyframes rise { from { opacity: 0; transform: translateY(8px); } }
+@keyframes drop { from { opacity: 0; transform: translateY(-8px); } }
+@keyframes toast { from { opacity: 0; translate: 0 16px; } }
+@keyframes pop { 45% { transform: scale(1.22); } }
+@keyframes tick { from { stroke-dashoffset: 1; } }
+@keyframes slide { from { opacity: 0; transform: translateY(-20px); } }
+@keyframes spin { to { rotate: 1turn; } }

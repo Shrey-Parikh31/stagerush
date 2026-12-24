@@ -7,7 +7,7 @@ export STAGERUSH_DEMO_CODES ?= true
 COMPOSE = docker compose -f deploy/compose/compose.yaml
 API = cd services/api &&
 
-.PHONY: up down run reset rush verify test lint types secrets docker-ready
+.PHONY: site e2e up down run reset rush verify test lint types secrets docker-ready
 
 up: docker-ready ## database on, tables made
 	$(COMPOSE) up -d --wait
@@ -17,7 +17,10 @@ OPENS_IN ?= 60
 reset: ## eight pretend shows, deleting all orders: make reset OPENS_IN=10
 	$(API) uv run python -m stagerush.seed --reset --opens-in $(OPENS_IN)
 
-run: ## open http://127.0.0.1:8000
+site: ## build the pages, which the Python server then hands out
+	cd web && npm ci --no-audit --no-fund --silent && npm run build --silent
+
+run: site ## open http://127.0.0.1:8000
 	$(API) uv run uvicorn --factory stagerush.main:serve --host 127.0.0.1 --port 8000 --workers 2
 
 rush: ## 500 pretend fans at once (needs k6 and a running site)
@@ -26,8 +29,17 @@ rush: ## 500 pretend fans at once (needs k6 and a running site)
 verify: ## ask the database whether every promise held
 	$(API) uv run python -m stagerush.verify
 
-test: docker-ready
+test: docker-ready site ## rules, database and server
 	$(API) uv run pytest
+
+# Its own database and port, so it never touches the shop on port 8000.
+E2E_DB = stagerush_e2e
+PSQL = $(COMPOSE) exec -T postgres psql -q -U stagerush
+e2e: up site ## a robot customer tries every page
+	$(PSQL) -c "DROP DATABASE IF EXISTS $(E2E_DB) WITH (FORCE)" -c "CREATE DATABASE $(E2E_DB)"
+	$(API) export STAGERUSH_DATABASE_URL="$(dir $(STAGERUSH_DATABASE_URL))$(E2E_DB)" && uv run alembic upgrade head && uv run python -m stagerush.seed --reset --opens-in 3600
+	$(PSQL) -d $(E2E_DB) -c "CREATE TABLE test_seats (id bigint PRIMARY KEY)"
+	cd web && npx playwright install chromium --only-shell && STAGERUSH_DATABASE_URL="$(dir $(STAGERUSH_DATABASE_URL))$(E2E_DB)" npx playwright test
 
 lint:
 	uvx pre-commit@4.7.0 run --all-files
