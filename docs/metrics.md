@@ -164,7 +164,7 @@ ok   payments still waiting: 0
 
 ### Worst cases
 
-`uv run pytest --no-cov`: `107 passed`. 39 of them are new, in `tests/test_worst_cases.py`. Run before the fixes, 14 of those failed: 10 showed real problems and 4 were a badly made test, since rewritten. The rewritten random test then passed 15 runs out of 15, each with 4 rounds.
+`uv run pytest --no-cov`: `107 passed`. 39 of them are new, in `tests/test_worst_cases.py`. Run before the fixes, 14 of those failed: 10 of them showed six real problems, and 4 were a badly made test, since rewritten. The rewritten random test then passed 15 runs out of 15, each with 4 rounds.
 
 `make e2e` and `BROWSER=safari make e2e`, finished 04:10 EST: `43 passed (28.3s)` and `43 passed (32.6s)`.
 

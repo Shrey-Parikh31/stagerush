@@ -1,6 +1,6 @@
 # What is not built yet
 
-Written on 2026-12-24 from the code, `BUILD_PROMPT.md`, `real-sites.md` and `metrics.md`. Most important first in each part.
+Written on 2026-12-24 from the code, `real-sites.md` and `metrics.md`. Most important first in each part.
 
 ## Before any real person uses it
 
@@ -31,6 +31,6 @@ Written on 2026-12-24 from the code, `BUILD_PROMPT.md`, `real-sites.md` and `met
 5. Apple and Google Wallet, and adding the show to a calendar.
 6. Early sales for members, saved shows, reviews, food and gift cards.
 
-## Later, from the brief
+## Later
 
 The AI detective that explains what broke, and the practice breakdowns it is scored on.
