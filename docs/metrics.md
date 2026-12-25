@@ -3,6 +3,45 @@
 Every number here came from a command that was run. The fans, the site and the database shared one laptop, so
 these are not production numbers.
 
+## More people fit: 2026-12-24, 23:19 to 23:36 EST
+
+Pages of people far back now ask for their place every 20 seconds instead of every 2, and every page asks about the account every 30 seconds (was 10) and the show list every 60 (was 15). **On this laptop about 7,000 people now wait comfortably, and 8,000 is slow. Before, 1,000 was comfortable and 1,500 was slow.**
+
+Same laptop and setup as the section below, with a spare database and the site as 2 processes on port 8020 with `--timeout-keep-alive 75`. Before each run PEOPLE pretend fans were put in line and signed in, with the SQL below but for everyone. Each pretend person asks all three questions as often as a real page does, for 45 seconds. Nobody buys, signs in or loads pictures. Each row is one run.
+
+`WORKERS=<people> PEOPLE=<people> PACE=<old or new> k6 run --quiet --no-color load/crowd.js`, one connection per person, started 23:31:21:
+
+```text
+          pace        people       asked/s        failed     middle ms        95% ms   95% late ms
+           old          1000           663             0             9            28             1
+           new          2000           253             0             5             8             1
+           new          6000           655             0             7            14             1
+           new          7000           753             0             9            22             1
+           new          8000           834             0           277          1405             1
+           new          9000           902          5400          4022          7103          3653
+```
+
+The 9,000 run says nothing about the site: all 5,400 failures were the laptop running out of outgoing connections (`can't assign requested address`).
+
+The first runs, with everyone sharing 400 connections, started 23:19:06 and 23:24:08:
+
+```text
+           old           500           342             0             5            10             1
+           old          1000           674             0             7            13             1
+           old          1500           916             0           200           415           303
+           new          2000           261             3             5             8             1
+           new          5000           562             0             6            16             1
+           new          8000           861             0            10            35             1
+           new          2000           261             2             5             8             1
+           new          9000           962             0            10            29             1
+           new         10000          1020             0            89           441          1154
+           new         12000           960             0           384           603          8442
+```
+
+The failures at 2,000 were `connection reset by peer`: the server closed connections that were quiet for 5 seconds. With 75 seconds, now in `make run`, a repeat had none.
+
+Worked out, not measured: 7,000 people asked 753 times a second, so 20 million would ask about 2,150,000 times. That is still over 2,000 times more than this laptop answered.
+
 ## How large a crowd: 2026-12-24, 04:01 to 04:08 EST
 
 **It cannot handle millions of people.** A spare database, `stagerush_load`, was used, never the shop's own. Apple M5, 10 cores, 16 GB. The site ran as 2 processes on port 8020, and k6, the site and the database shared the laptop. Each measurement was done once.
@@ -59,7 +98,9 @@ k6 used at most 400 connections, so above the limit it asks less often instead o
 
 ### What that means (worked out, not measured)
 
-A waiting page asks every 2 seconds. 911 a second is therefore about 1,800 people waiting at once, before counting anything else their pages ask for. 20 million people would ask 10,000,000 times a second, about 11,000 times more than this laptop answered. 15 million: about 8,200 times more.
+These were the numbers before pages asked less often (see above).
+
+A waiting page asked every 2 seconds. 911 a second is therefore about 1,800 people waiting at once, before counting anything else their pages ask for. 20 million people would ask 10,000,000 times a second, about 11,000 times more than this laptop answered. 15 million: about 8,200 times more.
 
 ### The buying rush again, after the ticket limit fix: 04:07 EST
 

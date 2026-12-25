@@ -15,7 +15,7 @@ export const showsQuery = {
       return { ...s, opensAt: before && Math.abs(before - opensAt) < 2000 ? before : opensAt };
     });
   },
-  refetchInterval: 15_000,
+  refetchInterval: 60_000, // opening another page also asks
 };
 export const meQuery = {
   queryKey: ['me'],
@@ -23,7 +23,7 @@ export const meQuery = {
     const me = await api<Me | null>('/me');
     return me && { ...me, holds: me.holds.map((h) => ({ ...h, until: until(h.seconds) })) };
   },
-  refetchInterval: 10_000,
+  refetchInterval: 30_000,
 };
 // The frame waits for both of these before it opens any page, so pages can count on them.
 export const useShows = () => useQuery(showsQuery).data ?? [];
@@ -47,12 +47,12 @@ export const lineQuery = (id: string) => ({
     }
   },
 });
-/** A fan's place. Asked even while the tab is hidden, or someone who looks away would seem to have left. */
+/** A fan's place. The server says when to ask again: people far back ask less often, so more people fit. Asked even while the tab is hidden, or someone who looks away would seem to have left. */
 export const useLine = (id: string, on: boolean, keepAsking: boolean) =>
   useQuery({
     ...lineQuery(id),
     enabled: on,
-    refetchInterval: (q) => (keepAsking && (active(q.state.data) || q.state.error) ? 2000 : false),
+    refetchInterval: (q) => (keepAsking && (active(q.state.data) || q.state.error) ? (q.state.data?.ask_in ?? 2) * 1000 : false),
     refetchIntervalInBackground: true,
   });
 

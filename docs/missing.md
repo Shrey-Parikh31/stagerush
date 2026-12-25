@@ -19,7 +19,7 @@ Written on 2026-12-24 from the code, `BUILD_PROMPT.md`, `real-sites.md` and `met
 3. **Scanning tickets at the door,** once per ticket. The barcode on the ticket is for show, and nothing reads it.
 4. **Sales reports:** seats sold, money taken, refunds.
 5. **Many dates and times for one show.** Movies need this most.
-6. **Very large crowds.** See the measured limit in `metrics.md`.
+6. **Very large crowds.** One laptop holds about 7,000 people waiting (`metrics.md`). Millions need a separate fast system for the line and many servers.
 7. **Rupees and local taxes** for India.
 
 ## Nice for fans

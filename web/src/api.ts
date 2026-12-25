@@ -12,7 +12,7 @@ export type Held = { id: string; event_id: string; seat_ids: number[]; seconds: 
 export type Me = { phone: string; holds: Held[]; lines: string[] };
 export type Line = {
   state: 'soon' | 'waiting' | 'in' | 'over' | 'sold_out';
-  seconds?: number; ahead?: number; seats_left?: number; can_buy?: number; until: number;
+  seconds?: number; ahead?: number; seats_left?: number; can_buy?: number; ask_in?: number; until: number;
 };
 export type Order = {
   id: string; status: 'pending' | 'paid' | 'failed'; event_id: string; total_cents: number;

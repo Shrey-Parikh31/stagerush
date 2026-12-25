@@ -14,7 +14,13 @@ from stagerush.application.ports import (
     ShowStarted,
     TicketLimit,
 )
-from stagerush.domain.line import AWAY_SECONDS, TURN_SECONDS, LineStatus
+from stagerush.domain.line import (
+    AWAY_SECONDS,
+    TURN_SECONDS,
+    LineStatus,
+    ask_before_opening,
+    ask_while_waiting,
+)
 from stagerush.domain.orders import (
     TICKETS_PER_FAN,
     TICKETS_PER_FAN_WITH_LINE,
@@ -192,8 +198,15 @@ class PostgresStore:
         if r.turn is not None:
             return LineStatus("over", can_buy=can_buy)
         if r.opens > 0:
-            return LineStatus("soon", seconds=r.opens, can_buy=can_buy)
-        return LineStatus("waiting", ahead=r.ahead, seats_left=r.free, can_buy=can_buy)
+            ask_in = ask_before_opening(r.opens, secrets.SystemRandom().random())
+            return LineStatus("soon", seconds=r.opens, can_buy=can_buy, ask_in=ask_in)
+        return LineStatus(
+            "waiting",
+            ahead=r.ahead,
+            seats_left=r.free,
+            can_buy=can_buy,
+            ask_in=ask_while_waiting(r.ahead, r.room),
+        )
 
     def doing(self, fan_id: UUID) -> dict[str, Any]:
         """What the fan has going on now, so any page or device can show it."""

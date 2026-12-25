@@ -20,8 +20,9 @@ reset: ## eight pretend shows, deleting all orders: make reset OPENS_IN=10
 site: ## build the pages, which the Python server then hands out
 	cd web && npm ci --no-audit --no-fund --silent && npm run build --silent
 
+# Waiting pages ask every 20 to 60 seconds, so a connection must stay open longer than that.
 run: site ## open http://127.0.0.1:8000
-	$(API) uv run uvicorn --factory stagerush.main:serve --host 127.0.0.1 --port 8000 --workers 2
+	$(API) uv run uvicorn --factory stagerush.main:serve --host 127.0.0.1 --port 8000 --workers 2 --timeout-keep-alive 75
 
 rush: ## 500 pretend fans at once (needs k6 and a running site)
 	k6 run load/rush.js

@@ -16,6 +16,7 @@ const buy = async (page: Parameters<typeof pay>[0], many: number) => {
 
 test('join early, get a turn, buy four', async ({ page }) => {
   opens('1 hour');
+  await page.clock.install();
   await page.goto(`/events/${show}`);
   await page.getByRole('link', { name: 'Join the waiting line' }).click();
   await page.getByRole('button', { name: 'Sign in to join' }).click();
@@ -24,6 +25,7 @@ test('join early, get a turn, buy four', async ({ page }) => {
   await page.getByRole('link', { name: 'StageRush home' }).click();
   await expect(page.locator('#bar')).toContainText('You are in line for Paper Comets');
   sql(`UPDATE events SET on_sale_at = now() WHERE id = '${show}'`);
+  await page.clock.fastForward(20_000); // this long before opening, pages ask every 20 seconds
   await expect(page.locator('#bar')).toContainText('It is your turn for Paper Comets');
   await page.getByRole('link', { name: 'Choose seats' }).click();
   await expect(page.getByText('Your turn', { exact: true })).toBeVisible();
@@ -65,6 +67,7 @@ test('a turn that runs out can start again at the back', async ({ page }) => {
 
 test('a tab in the background keeps its place', async ({ page }) => {
   opens('1 hour');
+  await page.clock.install();
   await signedIn(page);
   await page.goto(seatsPage);
   await page.getByRole('button', { name: 'Join the line' }).click();
@@ -73,7 +76,20 @@ test('a tab in the background keeps its place', async ({ page }) => {
     Object.defineProperty(document, 'visibilityState', { value: 'hidden' });
     document.dispatchEvent(new Event('visibilitychange', { bubbles: true }));
   });
-  for (let i = 0; i < 2; i++) await page.waitForRequest('**/line/check', { timeout: 5000 });
+  for (let i = 0; i < 2; i++) {
+    const asked = page.waitForResponse('**/line/check', { timeout: 5000 });
+    await page.clock.fastForward(20_000);
+    await asked;
+  }
+});
+
+test('the page opens the sale on its own', async ({ page }) => {
+  opens('6 seconds');
+  await signedIn(page);
+  await page.goto(seatsPage);
+  await page.getByRole('button', { name: 'Join the line' }).click();
+  await expect(page.getByRole('heading', { name: 'You have joined the line' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Choose your seats' })).toBeVisible({ timeout: 20_000 }); // 6 seconds, then up to 10
 });
 
 test('the server decides whose turn it is, not the page', async ({ page }) => {

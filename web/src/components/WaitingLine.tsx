@@ -9,7 +9,7 @@ import { Back, Countdown, Go, Heading, Title } from './bits';
 import { toast } from './Toast';
 
 export function WaitingLine({ show: s, line }: { show: Show; line: Line | null }) {
-  const me = useMe(), { task, askSignIn } = useVisit(), open = s.opensAt <= useNow();
+  const me = useMe(), { task, askSignIn } = useVisit(), now = useNow(), open = s.opensAt <= now;
   const [join, joining] = useOnce(async () => {
     if (!me) return askSignIn('join');
     try {
@@ -28,7 +28,10 @@ export function WaitingLine({ show: s, line }: { show: Show; line: Line | null }
   const button = (words: string) => <button className="main" id="join" disabled={joining} onClick={join}>{me ? words : 'Sign in to join'}</button>;
   let title: string, body: ReactNode, note = 'Each turn lasts 5 minutes. One person has one place and up to 4 tickets.';
   const saved = 'Your place is saved to your account. You can look around the site, refresh, or open it on another device.';
-  if (line?.state === 'soon') {
+  if (line?.state === 'soon' && line.until <= now) {
+    title = 'The sale is opening'; note = saved;
+    body = <p>Finding your place in line. This takes a few seconds, and being first to see it does not matter.</p>;
+  } else if (line?.state === 'soon') {
     title = 'You have joined the line'; note = saved;
     body = <><p className="big"><Countdown until={line.until} /></p><p>until tickets go on sale. Then everyone who joined early gets a random place in line. Be on the site when it opens, so you do not miss your turn.</p></>;
   } else if (line?.state === 'waiting') {
